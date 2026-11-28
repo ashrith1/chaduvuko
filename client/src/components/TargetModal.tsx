@@ -135,31 +135,34 @@ export const TargetModal: React.FC<TargetModalProps> = ({
   const exercises = activeChapter?.exercises || [];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-      <div className="bg-zinc-900 border-t sm:border border-zinc-800 rounded-t-3xl sm:rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-md animate-fade-in">
+      <div className="bg-[#0c0c10] border-t sm:border border-white/[0.1] rounded-t-3xl sm:rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+        {/* Mobile drag handle */}
+        <div className="w-10 h-1 bg-zinc-700/60 rounded-full mx-auto mt-2.5 sm:hidden" />
+
         {/* Header */}
-        <div className="p-4 border-b border-zinc-800 flex items-center justify-between bg-zinc-950/70">
+        <div className="p-4 border-b border-white/[0.08] flex items-center justify-between bg-[#08080a]">
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-sm sm:text-base font-semibold text-zinc-100">
-                {assignToAll ? 'Create Group Target' : 'Create Daily Target'}
+              <h3 className="text-sm sm:text-base font-semibold text-white">
+                {assignToAll ? 'Broadcast Group Target' : 'Create Daily Target'}
               </h3>
               {assignToAll && (
-                <span className="text-[10px] font-medium bg-zinc-800 text-zinc-300 border border-zinc-700 px-2 py-0.5 rounded-full flex items-center gap-1">
+                <span className="text-[10px] font-medium bg-[#181822] text-zinc-300 border border-white/[0.08] px-2 py-0.5 rounded-full flex items-center gap-1 font-mono">
                   <Users className="w-2.5 h-2.5" />
-                  All Friends
+                  Study Group
                 </span>
               )}
             </div>
             <p className="text-xs text-zinc-400 mt-0.5">
               {subject === 'Maths'
-                ? 'Select chapter and textbook exercise'
+                ? 'Select chapter and exercise'
                 : 'Select chapter and question type (1M, 2M, 4M, 8M)'}
             </p>
           </div>
           <button
             onClick={onClose}
-            className="text-zinc-400 hover:text-zinc-100 p-1.5 rounded-lg hover:bg-zinc-800 transition active:scale-95"
+            className="text-zinc-400 hover:text-white p-1.5 rounded-lg bg-[#14141a] transition active:scale-95"
           >
             <X className="w-4 h-4" />
           </button>
@@ -168,14 +171,14 @@ export const TargetModal: React.FC<TargetModalProps> = ({
         {/* Scrollable Form Body */}
         <form onSubmit={handleSubmit} className="p-4 space-y-3.5 overflow-y-auto flex-1">
           {/* Group Broadcast Toggle Switch */}
-          <div className="bg-zinc-950/60 border border-zinc-800 rounded-xl p-3 flex items-center justify-between">
+          <div className="bg-[#08080b] border border-white/[0.08] rounded-xl p-3 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-lg bg-zinc-800 flex items-center justify-center text-zinc-300">
+              <div className="w-7 h-7 rounded-lg bg-[#16161c] border border-white/[0.08] flex items-center justify-center text-white">
                 <Users className="w-3.5 h-3.5" />
               </div>
               <div>
-                <div className="text-xs font-medium text-zinc-100">Assign to ALL Members</div>
-                <div className="text-[10px] text-zinc-400">Share this daily goal with all friends</div>
+                <div className="text-xs font-semibold text-white">Assign to Study Group Members</div>
+                <div className="text-[10px] text-zinc-400">Broadcasts goal and alerts group members</div>
               </div>
             </div>
 
@@ -186,7 +189,7 @@ export const TargetModal: React.FC<TargetModalProps> = ({
                 onChange={(e) => setAssignToAll(e.target.checked)}
                 className="sr-only peer"
               />
-              <div className="w-10 h-5 bg-zinc-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-zinc-200"></div>
+              <div className="w-10 h-5 bg-[#181820] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-white"></div>
             </label>
           </div>
 
@@ -201,10 +204,10 @@ export const TargetModal: React.FC<TargetModalProps> = ({
                   type="button"
                   key={sub}
                   onClick={() => handleSubjectChange(sub)}
-                  className={`py-2 px-3 rounded-xl text-xs font-medium border transition text-center active:scale-95 ${
+                  className={`py-2 px-3 rounded-xl text-xs font-semibold border transition text-center active:scale-95 ${
                     subject === sub
-                      ? 'bg-zinc-100 text-zinc-900 border-white font-semibold shadow-sm'
-                      : 'bg-zinc-950 text-zinc-400 border-zinc-850 hover:text-zinc-200'
+                      ? 'bg-white text-zinc-950 border-white shadow-sm'
+                      : 'bg-[#08080b] text-zinc-400 border-white/[0.06] hover:text-white'
                   }`}
                 >
                   {sub}
@@ -359,7 +362,7 @@ export const TargetModal: React.FC<TargetModalProps> = ({
               placeholder="e.g. Solve problems 1 to 10 from Exercise 7(b)"
               rows={2}
               required
-              className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-600 font-medium leading-relaxed"
+              className="w-full bg-[#08080b] border border-white/[0.08] rounded-xl p-2.5 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-white/30 font-medium leading-relaxed"
             />
           </div>
 
@@ -368,21 +371,21 @@ export const TargetModal: React.FC<TargetModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-2 rounded-xl text-xs text-zinc-400 hover:text-zinc-200 transition"
+              className="px-3.5 py-2 rounded-xl text-xs text-zinc-400 hover:text-white transition"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting || !taskText.trim()}
-              className="flex-1 sm:flex-none px-5 py-2 bg-zinc-100 hover:bg-white disabled:opacity-50 text-zinc-900 rounded-xl text-xs font-semibold transition shadow-sm flex items-center justify-center gap-1.5 active:scale-95"
+              className="flex-1 sm:flex-none px-5 py-2.5 bg-white hover:bg-zinc-200 disabled:opacity-40 text-black rounded-xl text-xs font-semibold transition shadow-sm flex items-center justify-center gap-1.5 active:scale-95"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>
                 {isSubmitting
                   ? 'Adding...'
                   : assignToAll
-                  ? 'Assign to All'
+                  ? 'Broadcast Goal'
                   : 'Add Target'}
               </span>
             </button>

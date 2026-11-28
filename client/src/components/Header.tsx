@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import type { User, NotificationItem } from '../types';
 import {
   Flame,
-  Users,
   Calendar as CalendarIcon,
   Plus,
   BookOpen,
@@ -18,7 +17,8 @@ import {
   Lock,
   LogOut,
   Bell,
-  Play
+  Play,
+  Users
 } from 'lucide-react';
 
 interface HeaderProps {
@@ -68,7 +68,7 @@ export const Header: React.FC<HeaderProps> = ({
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [isInstalled, setIsInstalled] = useState(false);
 
-  const unreadCount = notifications.filter(n => !n.read).length;
+  const unreadCount = notifications.filter((n) => !n.read).length;
 
   useEffect(() => {
     if (window.matchMedia('(display-mode: standalone)').matches || (window.navigator as any).standalone) {
@@ -105,7 +105,9 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   const handleSwitchUser = (user: User) => {
-    if ('vibrate' in navigator) navigator.vibrate(25);
+    if ('vibrate' in navigator) {
+      try { navigator.vibrate(20); } catch (_) {}
+    }
     setUserDrawerOpen(false);
     if (onOpenLoginModal && user.id !== currentUser?.id) {
       onOpenLoginModal(user);
@@ -116,7 +118,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   const isAdmin = currentUser?.role === 'admin' || currentUser?.id === 'u-1';
 
-  // Format date display (e.g. "Today" or "Nov 19")
+  // Format date display (e.g. "Today" or "Nov 28")
   const todayStr = new Date().toISOString().split('T')[0];
   const isToday = selectedDate === todayStr;
   const formattedDate = isToday
@@ -128,71 +130,71 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <>
-      {/* Sleek Minimal Top Bar */}
-      <header className="border-b border-zinc-800/80 bg-[#09090b]/90 backdrop-blur-xl sticky top-0 z-30 transition-all">
-        <div className="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
-          {/* Brand Title (Minimalist) */}
+      {/* Sleek Minimalist Top Navigation */}
+      <header className="border-b border-white/[0.07] bg-[#040405]/90 backdrop-blur-2xl sticky top-0 z-30 transition-all">
+        <div className="max-w-5xl mx-auto px-3.5 sm:px-4 h-13 sm:h-14 flex items-center justify-between gap-2.5">
+          {/* Brand Logo & Title */}
           <button
             onClick={() => onTabChange('daily')}
             className="flex items-center gap-2 text-left group transition active:opacity-75 focus:outline-none"
             title="Chaduvuko Home"
           >
-            <div className="w-7 h-7 rounded-lg bg-zinc-800 border border-zinc-700/60 flex items-center justify-center text-xs font-bold text-zinc-100 group-hover:border-zinc-500 transition">
+            <div className="w-7 h-7 rounded-lg bg-[#141418] border border-white/[0.12] flex items-center justify-center text-xs font-bold text-white shadow-sm group-hover:border-white/30 transition">
               C
             </div>
             <div className="flex items-center gap-2">
-              <span className="font-semibold text-zinc-100 tracking-tight text-sm group-hover:text-white transition">
+              <span className="font-semibold text-white tracking-tight text-sm">
                 {appTitle}
               </span>
-              <span className="hidden sm:inline-block text-[10px] text-zinc-400 bg-zinc-900 border border-zinc-800 px-1.5 py-0.5 rounded">
+              <span className="hidden sm:inline-block text-[10px] text-zinc-400 bg-[#121216] border border-white/[0.08] px-1.5 py-0.5 rounded font-mono">
                 {appBadge}
               </span>
             </div>
           </button>
 
           {/* Desktop Minimal Segmented Nav */}
-          <div className="hidden md:flex items-center bg-zinc-900/90 p-1 rounded-xl border border-zinc-800/80 shadow-inner">
+          <div className="hidden md:flex items-center bg-[#0d0d10] p-1 rounded-xl border border-white/[0.08]">
             <button
               onClick={() => onTabChange('daily')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
                 currentTab === 'daily'
-                  ? 'bg-zinc-800 text-zinc-100 shadow-sm'
+                  ? 'bg-zinc-100 text-zinc-950 font-semibold shadow-sm'
                   : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
               <CheckSquare className="w-3.5 h-3.5" />
-              <span>Targets</span>
+              <span>Tasks</span>
             </button>
 
             <button
               onClick={() => onTabChange('timer')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
                 currentTab === 'timer'
-                  ? 'bg-zinc-800 text-zinc-100 shadow-sm'
+                  ? 'bg-zinc-100 text-zinc-950 font-semibold shadow-sm'
                   : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
               <Clock className="w-3.5 h-3.5" />
-              <span>Timer</span>
+              <span>Focus</span>
             </button>
 
             <button
               onClick={() => onTabChange('group')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
                 currentTab === 'group'
-                  ? 'bg-zinc-800 text-zinc-100 shadow-sm'
+                  ? 'bg-zinc-100 text-zinc-950 font-semibold shadow-sm'
                   : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
               <Users className="w-3.5 h-3.5" />
-              <span>Friends</span>
+              <span>Circle</span>
             </button>
 
             <button
               onClick={() => onTabChange('syllabus')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
                 currentTab === 'syllabus'
-                  ? 'bg-zinc-800 text-zinc-100 shadow-sm'
+                  ? 'bg-zinc-100 text-zinc-950 font-semibold shadow-sm'
                   : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
@@ -204,11 +206,11 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={() => onTabChange('calendar')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
                 currentTab === 'calendar'
-                  ? 'bg-zinc-800 text-zinc-100 shadow-sm'
+                  ? 'bg-zinc-100 text-zinc-950 font-semibold shadow-sm'
                   : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
-              <CalendarIcon className="w-3.5 h-3.5 text-indigo-400" />
+              <CalendarIcon className="w-3.5 h-3.5" />
               <span>Calendar</span>
             </button>
 
@@ -217,21 +219,21 @@ export const Header: React.FC<HeaderProps> = ({
                 onClick={() => onTabChange('admin')}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
                   currentTab === 'admin'
-                    ? 'bg-amber-500/20 text-amber-200 border border-amber-500/40 shadow-sm'
-                    : 'text-amber-400/80 hover:text-amber-300'
+                    ? 'bg-white text-zinc-950 font-semibold shadow-sm'
+                    : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
-                <Shield className="w-3.5 h-3.5 text-amber-400" />
+                <Shield className="w-3.5 h-3.5" />
                 <span>Admin</span>
               </button>
             )}
           </div>
 
-          {/* Right Section: Date & User Profile */}
-          <div className="flex items-center gap-2">
+          {/* Right Section: Date, Notifications & Profile */}
+          <div className="flex items-center gap-1.5 sm:gap-2">
             {/* Minimal Date Pill */}
-            <label className="flex items-center gap-1.5 bg-zinc-900/80 hover:bg-zinc-850 border border-zinc-800 hover:border-zinc-700 px-2.5 py-1.5 rounded-lg text-xs text-zinc-300 cursor-pointer transition">
-              <CalendarIcon className="w-3 h-3 text-zinc-400 shrink-0" />
+            <label className="flex items-center gap-1.5 bg-[#0e0e12] hover:bg-[#16161c] border border-white/[0.08] px-2.5 py-1.5 rounded-xl text-xs text-zinc-300 cursor-pointer transition active:scale-95">
+              <CalendarIcon className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
               <span className="font-medium text-[11px] sm:text-xs">{formattedDate}</span>
               <input
                 type="date"
@@ -245,24 +247,24 @@ export const Header: React.FC<HeaderProps> = ({
             {onOpenShareModal && (
               <button
                 onClick={onOpenShareModal}
-                className="p-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-850 border border-zinc-800 text-zinc-400 hover:text-zinc-200 transition"
-                title="Share Today's Study Report (WhatsApp)"
+                className="p-1.5 sm:p-2 rounded-xl bg-[#0e0e12] hover:bg-[#16161c] border border-white/[0.08] text-zinc-400 hover:text-zinc-100 transition active:scale-95"
+                title="Share Study Report"
               >
-                <Share2 className="w-3.5 h-3.5 text-emerald-400" />
+                <Share2 className="w-3.5 h-3.5" />
               </button>
             )}
 
-            {/* Notification Bell with Hourly Alert Tracker */}
+            {/* Notification Bell with Hourly Alert Dropdown */}
             <div className="relative">
               <button
                 type="button"
                 onClick={() => setIsNotifOpen(!isNotifOpen)}
-                className="relative p-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-850 border border-zinc-800 text-zinc-300 hover:text-white transition active:scale-95"
-                title="Notifications & Hourly Reminders"
+                className="relative p-1.5 sm:p-2 rounded-xl bg-[#0e0e12] hover:bg-[#16161c] border border-white/[0.08] text-zinc-400 hover:text-zinc-100 transition active:scale-95"
+                title="Notifications"
               >
                 <Bell className="w-3.5 h-3.5" />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-rose-500 text-white rounded-full text-[9px] font-bold flex items-center justify-center animate-pulse">
+                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-white text-black rounded-full text-[9px] font-bold flex items-center justify-center shadow-md animate-pulse">
                     {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
                 )}
@@ -270,13 +272,13 @@ export const Header: React.FC<HeaderProps> = ({
 
               {/* Notification Dropdown */}
               {isNotifOpen && (
-                <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl z-50 p-3.5 space-y-3 animate-slide-up">
-                  <div className="flex items-center justify-between pb-2 border-b border-zinc-800">
+                <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-[#0c0c10] border border-white/[0.1] rounded-2xl shadow-2xl z-50 p-3.5 space-y-3 animate-slide-up backdrop-blur-2xl">
+                  <div className="flex items-center justify-between pb-2 border-b border-white/[0.08]">
                     <div className="flex items-center gap-1.5">
-                      <Bell className="w-3.5 h-3.5 text-violet-400" />
-                      <span className="text-xs font-bold text-white">Notifications & Alerts</span>
+                      <Bell className="w-3.5 h-3.5 text-zinc-300" />
+                      <span className="text-xs font-semibold text-white">Notifications & Alerts</span>
                       {unreadCount > 0 && (
-                        <span className="px-1.5 py-0.2 bg-rose-500/20 text-rose-300 border border-rose-500/30 rounded text-[10px] font-semibold">
+                        <span className="px-1.5 py-0.5 bg-white text-black rounded text-[9px] font-bold">
                           {unreadCount} new
                         </span>
                       )}
@@ -284,7 +286,7 @@ export const Header: React.FC<HeaderProps> = ({
                     {onClearNotifications && notifications.length > 0 && (
                       <button
                         onClick={onClearNotifications}
-                        className="text-[10px] text-zinc-400 hover:text-zinc-200"
+                        className="text-[10px] text-zinc-400 hover:text-white transition"
                       >
                         Clear All
                       </button>
@@ -300,18 +302,18 @@ export const Header: React.FC<HeaderProps> = ({
                       notifications.map((n) => (
                         <div
                           key={n.id}
-                          className={`p-2.5 rounded-xl border text-xs space-y-1.5 transition ${
+                          className={`p-3 rounded-xl border text-xs space-y-1.5 transition ${
                             !n.read
-                              ? 'bg-zinc-950/80 border-violet-500/30 text-zinc-200'
-                              : 'bg-zinc-950/40 border-zinc-800/60 text-zinc-400'
+                              ? 'bg-[#141418] border-white/[0.14] text-zinc-200'
+                              : 'bg-[#0a0a0d] border-white/[0.06] text-zinc-400'
                           }`}
                         >
                           <div className="flex items-start justify-between gap-2">
-                            <span className="font-bold text-white text-[11px] flex items-center gap-1">
+                            <span className="font-semibold text-white text-[11px] flex items-center gap-1">
                               {n.type === 'hourly_reminder' ? '⏰ ' : '👥 '}
                               {n.title}
                             </span>
-                            <span className="text-[9px] text-zinc-500 shrink-0">
+                            <span className="text-[9px] text-zinc-500 shrink-0 font-mono">
                               {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                             </span>
                           </div>
@@ -324,7 +326,7 @@ export const Header: React.FC<HeaderProps> = ({
                                 onStartTask(n.taskId!);
                                 setIsNotifOpen(false);
                               }}
-                              className="mt-1 px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-500 text-white font-semibold text-[10px] flex items-center gap-1 active:scale-95 transition"
+                              className="mt-1 px-3 py-1 rounded-lg bg-white hover:bg-zinc-200 text-black font-semibold text-[10px] flex items-center gap-1 active:scale-95 transition"
                             >
                               <Play className="w-2.5 h-2.5 fill-current" />
                               <span>Start Task Now</span>
@@ -341,17 +343,17 @@ export const Header: React.FC<HeaderProps> = ({
             {/* User Profile Pill / Button */}
             <button
               onClick={() => setUserDrawerOpen(true)}
-              className="flex items-center gap-1.5 bg-zinc-900 hover:bg-zinc-850 border border-zinc-800 hover:border-zinc-700 px-2.5 py-1.5 rounded-lg text-xs text-zinc-200 transition active:scale-95"
-              title="Switch user or open settings"
+              className="flex items-center gap-1.5 bg-[#0e0e12] hover:bg-[#16161c] border border-white/[0.08] px-2.5 py-1.5 rounded-xl text-xs text-zinc-200 transition active:scale-95"
+              title="Profile & Settings"
             >
-              <span>{currentUser?.avatar || '👤'}</span>
-              <span className="font-medium max-w-[65px] sm:max-w-[100px] truncate">
+              <span className="text-sm">{currentUser?.avatar || '👤'}</span>
+              <span className="font-medium max-w-[60px] sm:max-w-[90px] truncate text-white">
                 {currentUser?.name || 'User'}
               </span>
               {currentUser?.streak ? (
-                <span className="flex items-center text-amber-400 font-medium text-[11px] ml-0.5">
-                  <Flame className="w-3 h-3 fill-amber-400" />
-                  {currentUser.streak}
+                <span className="flex items-center text-zinc-300 font-mono text-[10px] ml-0.5 bg-[#181820] px-1.5 py-0.2 rounded border border-white/[0.06]">
+                  <Flame className="w-2.5 h-2.5 text-white mr-0.5" />
+                  {currentUser.streak}d
                 </span>
               ) : null}
             </button>
@@ -361,7 +363,7 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={onLogout}
-                className="p-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-850 border border-zinc-800 text-zinc-400 hover:text-red-400 transition"
+                className="p-1.5 sm:p-2 rounded-xl bg-[#0e0e12] hover:bg-[#16161c] border border-white/[0.08] text-zinc-400 hover:text-zinc-100 transition active:scale-95"
                 title="Log Out"
               >
                 <LogOut className="w-3.5 h-3.5" />
@@ -372,8 +374,8 @@ export const Header: React.FC<HeaderProps> = ({
             {onOpenAboutModal && (
               <button
                 onClick={onOpenAboutModal}
-                className="hidden sm:flex p-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-850 border border-zinc-800 text-zinc-400 hover:text-zinc-200 transition"
-                title="About Chaduvuko & Blueprint"
+                className="hidden sm:flex p-2 rounded-xl bg-[#0e0e12] hover:bg-[#16161c] border border-white/[0.08] text-zinc-400 hover:text-zinc-200 transition"
+                title="About Chaduvuko"
               >
                 <Info className="w-3.5 h-3.5" />
               </button>
@@ -381,8 +383,8 @@ export const Header: React.FC<HeaderProps> = ({
 
             <button
               onClick={onOpenManageUsersModal}
-              className="hidden sm:flex p-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-850 border border-zinc-800 text-zinc-400 hover:text-zinc-200 transition"
-              title="Settings"
+              className="hidden sm:flex p-2 rounded-xl bg-[#0e0e12] hover:bg-[#16161c] border border-white/[0.08] text-zinc-400 hover:text-zinc-200 transition"
+              title="Manage Users"
             >
               <Settings className="w-3.5 h-3.5" />
             </button>
@@ -390,123 +392,29 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </header>
 
-      {/* MOBILE FLOATING DOCK (Ultra-Minimal Pill Bar) */}
-      <nav className="md:hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-40 bg-zinc-900/90 backdrop-blur-2xl border border-zinc-800/90 rounded-full p-1.5 shadow-[0_8px_30px_rgba(0,0,0,0.7)] flex items-center gap-1 transition-all">
-        <button
-          onClick={() => {
-            if ('vibrate' in navigator) navigator.vibrate(15);
-            onTabChange('daily');
-          }}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs transition-all duration-200 ${
-            currentTab === 'daily'
-              ? 'bg-zinc-800 text-zinc-100 font-medium shadow-sm'
-              : 'text-zinc-400 hover:text-zinc-200'
-          }`}
-        >
-          <CheckSquare className="w-4 h-4" />
-          {currentTab === 'daily' && <span>Tasks</span>}
-        </button>
-
-        <button
-          onClick={() => {
-            if ('vibrate' in navigator) navigator.vibrate(15);
-            onTabChange('timer');
-          }}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs transition-all duration-200 ${
-            currentTab === 'timer'
-              ? 'bg-zinc-800 text-zinc-100 font-medium shadow-sm'
-              : 'text-zinc-400 hover:text-zinc-200'
-          }`}
-        >
-          <Clock className="w-4 h-4" />
-          {currentTab === 'timer' && <span>Timer</span>}
-        </button>
-
-        <button
-          onClick={() => {
-            if ('vibrate' in navigator) navigator.vibrate(15);
-            onTabChange('group');
-          }}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs transition-all duration-200 ${
-            currentTab === 'group'
-              ? 'bg-zinc-800 text-zinc-100 font-medium shadow-sm'
-              : 'text-zinc-400 hover:text-zinc-200'
-          }`}
-        >
-          <Users className="w-4 h-4" />
-          {currentTab === 'group' && <span>Friends</span>}
-        </button>
-
-        <button
-          onClick={() => {
-            if ('vibrate' in navigator) navigator.vibrate(15);
-            onTabChange('syllabus');
-          }}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs transition-all duration-200 ${
-            currentTab === 'syllabus'
-              ? 'bg-zinc-800 text-zinc-100 font-medium shadow-sm'
-              : 'text-zinc-400 hover:text-zinc-200'
-          }`}
-        >
-          <BookOpen className="w-4 h-4" />
-          {currentTab === 'syllabus' && <span>Syllabus</span>}
-        </button>
-
-        <button
-          onClick={() => {
-            if ('vibrate' in navigator) navigator.vibrate(15);
-            onTabChange('calendar');
-          }}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs transition-all duration-200 ${
-            currentTab === 'calendar'
-              ? 'bg-zinc-800 text-zinc-100 font-medium shadow-sm'
-              : 'text-zinc-400 hover:text-zinc-200'
-          }`}
-        >
-          <CalendarIcon className="w-4 h-4 text-indigo-400" />
-          {currentTab === 'calendar' && <span>Calendar</span>}
-        </button>
-
-        {isAdmin && (
-          <button
-            onClick={() => {
-              if ('vibrate' in navigator) navigator.vibrate(15);
-              onTabChange('admin');
-            }}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs transition-all duration-200 ${
-              currentTab === 'admin'
-                ? 'bg-amber-500/20 text-amber-200 font-medium shadow-sm border border-amber-500/30'
-                : 'text-amber-400/80 hover:text-amber-300'
-            }`}
-          >
-            <Shield className="w-4 h-4 text-amber-400" />
-            {currentTab === 'admin' && <span>Admin</span>}
-          </button>
-        )}
-      </nav>
-
-      {/* MINIMAL USER DRAWER / BOTTOM SHEET */}
+      {/* MINIMAL USER DRAWER / MOBILE BOTTOM SHEET */}
       {userDrawerOpen && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
           {/* Backdrop */}
           <div
-            className="fixed inset-0 bg-black/75 backdrop-blur-sm"
+            className="fixed inset-0 bg-black/80 backdrop-blur-md"
             onClick={() => setUserDrawerOpen(false)}
           />
 
           {/* Modal / Sheet Card */}
-          <div className="relative w-full sm:max-w-md bg-zinc-900 border-t sm:border border-zinc-800 rounded-t-3xl sm:rounded-2xl p-5 shadow-2xl z-50 max-h-[85vh] overflow-y-auto space-y-4 pb-8 sm:pb-5 animate-slide-up">
+          <div className="relative w-full sm:max-w-md bg-[#0c0c10] border-t sm:border border-white/[0.1] rounded-t-3xl sm:rounded-2xl p-5 shadow-2xl z-50 max-h-[85vh] overflow-y-auto space-y-4 pb-8 sm:pb-5 animate-slide-up">
+            {/* Drag handle */}
             <div className="w-10 h-1 bg-zinc-700/60 rounded-full mx-auto sm:hidden" />
 
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-semibold text-zinc-100">Student Profile</h3>
-                <p className="text-xs text-zinc-400">Switch profile or manage study group</p>
+                <h3 className="text-sm font-semibold text-white">Student Account</h3>
+                <p className="text-xs text-zinc-400">Switch profile or adjust settings</p>
               </div>
               <button
                 type="button"
                 onClick={() => setUserDrawerOpen(false)}
-                className="p-1.5 rounded-lg bg-zinc-800 text-zinc-400 hover:text-zinc-200 transition"
+                className="p-1.5 rounded-lg bg-[#16161c] text-zinc-400 hover:text-white transition"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -523,51 +431,51 @@ export const Header: React.FC<HeaderProps> = ({
                     onClick={() => handleSwitchUser(u)}
                     className={`w-full p-3 rounded-xl flex items-center justify-between border transition text-left active:scale-[0.99] ${
                       isSelected
-                        ? 'bg-zinc-800/90 border-zinc-700 text-zinc-100 font-medium'
-                        : 'bg-zinc-900/50 border-zinc-800/70 text-zinc-300 hover:bg-zinc-800/40'
+                        ? 'bg-[#181820] border-white/[0.2] text-white font-medium'
+                        : 'bg-[#0f0f14] border-white/[0.06] text-zinc-300 hover:bg-[#14141a]'
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <span className="text-xl p-1.5 rounded-lg bg-zinc-950 border border-zinc-800">
+                      <span className="text-lg p-1.5 rounded-lg bg-[#08080a] border border-white/[0.08]">
                         {u.avatar}
                       </span>
                       <div>
                         <div className="flex items-center gap-1.5">
-                          <span className="font-semibold text-xs sm:text-sm text-zinc-100">{u.name}</span>
+                          <span className="font-semibold text-xs sm:text-sm text-white">{u.name}</span>
                           {(u.role === 'admin' || u.id === 'u-1') && (
-                            <span className="text-[9px] bg-amber-500/20 text-amber-300 border border-amber-500/30 px-1.5 py-0.2 rounded font-semibold flex items-center gap-0.5">
-                              <Shield className="w-2.5 h-2.5" /> Admin
+                            <span className="text-[9px] bg-white text-black px-1.5 py-0.2 rounded font-bold flex items-center gap-0.5">
+                              Admin
                             </span>
                           )}
                           {isSelected && (
-                            <span className="text-[10px] bg-zinc-700 text-zinc-200 px-1.5 py-0.2 rounded font-medium">
+                            <span className="text-[10px] bg-[#24242e] text-zinc-200 px-1.5 py-0.2 rounded font-medium">
                               Active
                             </span>
                           )}
                         </div>
-                        <span className="text-[11px] text-zinc-400">
+                        <span className="text-[11px] text-zinc-400 font-mono">
                           {u.streak ? `${u.streak} day streak` : 'Ready to study'}
                         </span>
                       </div>
                     </div>
-                    {isSelected && <Check className="w-4 h-4 text-zinc-200" />}
+                    {isSelected && <Check className="w-4 h-4 text-white" />}
                   </button>
                 );
               })}
             </div>
 
             {/* Action Buttons */}
-            <div className="pt-2 border-t border-zinc-800/80 grid grid-cols-2 gap-2 text-xs">
+            <div className="pt-2 border-t border-white/[0.08] grid grid-cols-2 gap-2 text-xs">
               <button
                 type="button"
                 onClick={() => {
                   setUserDrawerOpen(false);
                   onOpenNewUserModal();
                 }}
-                className="py-2 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-750 border border-zinc-700/80 text-zinc-200 font-medium flex items-center justify-center gap-1.5 transition active:scale-95"
+                className="py-2.5 px-3 rounded-xl bg-[#14141a] hover:bg-[#1a1a22] border border-white/[0.08] text-zinc-200 font-medium flex items-center justify-center gap-1.5 transition active:scale-95"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Add Friend</span>
+                <span>Add Account</span>
               </button>
 
               <button
@@ -576,7 +484,7 @@ export const Header: React.FC<HeaderProps> = ({
                   setUserDrawerOpen(false);
                   onOpenManageUsersModal();
                 }}
-                className="py-2 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-750 border border-zinc-700/80 text-zinc-200 font-medium flex items-center justify-center gap-1.5 transition active:scale-95"
+                className="py-2.5 px-3 rounded-xl bg-[#14141a] hover:bg-[#1a1a22] border border-white/[0.08] text-zinc-200 font-medium flex items-center justify-center gap-1.5 transition active:scale-95"
               >
                 <Settings className="w-3.5 h-3.5" />
                 <span>Settings</span>
@@ -592,7 +500,7 @@ export const Header: React.FC<HeaderProps> = ({
                     setUserDrawerOpen(false);
                     onOpenShareModal();
                   }}
-                  className="py-2 px-3 rounded-xl bg-zinc-850 hover:bg-zinc-800 border border-zinc-750 text-emerald-300 font-medium flex items-center justify-center gap-1.5 transition active:scale-95"
+                  className="py-2 px-3 rounded-xl bg-[#14141a] hover:bg-[#1a1a22] border border-white/[0.08] text-zinc-200 font-medium flex items-center justify-center gap-1.5 transition active:scale-95"
                 >
                   <Share2 className="w-3.5 h-3.5" />
                   <span>Share Report</span>
@@ -606,9 +514,9 @@ export const Header: React.FC<HeaderProps> = ({
                     setUserDrawerOpen(false);
                     onOpenLoginModal(null);
                   }}
-                  className="py-2 px-3 rounded-xl bg-zinc-850 hover:bg-zinc-800 border border-zinc-750 text-zinc-300 font-medium flex items-center justify-center gap-1.5 transition active:scale-95"
+                  className="py-2 px-3 rounded-xl bg-[#14141a] hover:bg-[#1a1a22] border border-white/[0.08] text-zinc-200 font-medium flex items-center justify-center gap-1.5 transition active:scale-95"
                 >
-                  <Lock className="w-3.5 h-3.5 text-zinc-400" />
+                  <Lock className="w-3.5 h-3.5" />
                   <span>Switch / PIN</span>
                 </button>
               )}
@@ -622,10 +530,10 @@ export const Header: React.FC<HeaderProps> = ({
                   setUserDrawerOpen(false);
                   onOpenAboutModal();
                 }}
-                className="w-full py-2 px-3 rounded-xl bg-zinc-850 hover:bg-zinc-800 border border-zinc-750 text-zinc-300 text-xs font-medium flex items-center justify-center gap-2 transition"
+                className="w-full py-2.5 px-3 rounded-xl bg-[#14141a] hover:bg-[#1a1a22] border border-white/[0.08] text-zinc-300 text-xs font-medium flex items-center justify-center gap-2 transition"
               >
-                <Info className="w-3.5 h-3.5 text-indigo-400" />
-                <span>About Chaduvuko & Blueprint</span>
+                <Info className="w-3.5 h-3.5" />
+                <span>About Chaduvuko & Syllabus Blueprint</span>
               </button>
             )}
 
@@ -637,10 +545,10 @@ export const Header: React.FC<HeaderProps> = ({
                   setUserDrawerOpen(false);
                   onLogout();
                 }}
-                className="w-full py-2 px-3 rounded-xl bg-red-950/30 hover:bg-red-950/50 border border-red-900/40 text-red-300 text-xs font-semibold flex items-center justify-center gap-2 transition"
+                className="w-full py-2.5 px-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.1] text-zinc-200 text-xs font-semibold flex items-center justify-center gap-2 transition active:scale-98"
               >
                 <LogOut className="w-3.5 h-3.5" />
-                <span>Log Out of {currentUser?.name || 'Account'}</span>
+                <span>Log Out of Account</span>
               </button>
             )}
 
@@ -651,10 +559,10 @@ export const Header: React.FC<HeaderProps> = ({
                   setUserDrawerOpen(false);
                   handleInstallClick();
                 }}
-                className="w-full py-2.5 px-3 rounded-xl bg-zinc-850 hover:bg-zinc-800 border border-zinc-750 text-zinc-300 text-xs font-medium flex items-center justify-center gap-2 transition"
+                className="w-full py-2.5 px-3 rounded-xl bg-[#14141a] hover:bg-[#1a1a22] border border-white/[0.08] text-zinc-300 text-xs font-medium flex items-center justify-center gap-2 transition"
               >
-                <Download className="w-3.5 h-3.5 text-zinc-400" />
-                <span>Install Chaduvuko on Phone</span>
+                <Download className="w-3.5 h-3.5" />
+                <span>Install App on Phone</span>
               </button>
             )}
           </div>
@@ -664,14 +572,14 @@ export const Header: React.FC<HeaderProps> = ({
       {/* PWA INSTALL GUIDE */}
       {showInstallGuide && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 max-w-sm w-full shadow-2xl space-y-4">
+          <div className="bg-[#0c0c10] border border-white/[0.1] rounded-2xl p-5 max-w-sm w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-zinc-800 text-zinc-200 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-lg bg-[#181820] text-white flex items-center justify-center">
                   <Download className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-zinc-100 text-sm">Install App</h3>
+                  <h3 className="font-semibold text-white text-sm">Install App</h3>
                   <p className="text-[11px] text-zinc-400">Launch directly from home screen</p>
                 </div>
               </div>
@@ -683,18 +591,18 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
             </div>
 
-            <div className="bg-zinc-950 p-3.5 rounded-xl border border-zinc-800 space-y-2.5 text-xs text-zinc-300">
-              <p className="font-medium text-zinc-200">On Android Chrome:</p>
+            <div className="bg-[#070709] p-3.5 rounded-xl border border-white/[0.06] space-y-2.5 text-xs text-zinc-300">
+              <p className="font-medium text-white">On Mobile Browser:</p>
               <ol className="list-decimal list-inside space-y-1.5 text-zinc-400 text-[11px]">
-                <li>Tap the <strong>three dots (⋮)</strong> at top right.</li>
-                <li>Tap <strong>"Install app"</strong>.</li>
-                <li>Tap <strong>"Install"</strong> to confirm.</li>
+                <li>Tap browser menu <strong>(⋮ or Share)</strong>.</li>
+                <li>Tap <strong>"Install app"</strong> or <strong>"Add to Home Screen"</strong>.</li>
+                <li>Confirm to install.</li>
               </ol>
             </div>
 
             <button
               onClick={() => setShowInstallGuide(false)}
-              className="w-full py-2 bg-zinc-100 hover:bg-white text-zinc-900 rounded-xl text-xs font-semibold shadow-sm active:scale-95 transition"
+              className="w-full py-2.5 bg-white hover:bg-zinc-200 text-black rounded-xl text-xs font-semibold shadow-sm active:scale-95 transition"
             >
               Done
             </button>

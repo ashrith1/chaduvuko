@@ -69,11 +69,11 @@ export const StudyTimer: React.FC<StudyTimerProps> = ({
 
   const handleTimerFinish = async () => {
     if ('vibrate' in navigator) {
-      navigator.vibrate([200, 100, 200, 100, 300]);
+      try { navigator.vibrate([200, 100, 200, 100, 300]); } catch (_) {}
     }
 
     confetti({
-      particleCount: 60,
+      particleCount: 50,
       spread: 60,
       origin: { y: 0.6 }
     });
@@ -112,48 +112,48 @@ export const StudyTimer: React.FC<StudyTimerProps> = ({
     : 100;
 
   return (
-    <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-2xl p-5 sm:p-6 shadow-sm max-w-md mx-auto space-y-5 backdrop-blur-sm">
+    <div className="mono-card rounded-2xl sm:rounded-3xl p-5 sm:p-7 max-w-md mx-auto space-y-5 shadow-sm">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-zinc-800 border border-zinc-700/60 flex items-center justify-center text-zinc-300">
-            <Clock className="w-3.5 h-3.5" />
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-xl bg-[#14141a] border border-white/[0.08] flex items-center justify-center text-white">
+            <Clock className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-zinc-100">Study Focus Timer</h3>
-            <p className="text-[11px] text-zinc-400">Lock in on your daily chapter tasks</p>
+            <h3 className="text-sm font-semibold text-white">Focus Timer</h3>
+            <p className="text-[11px] text-zinc-400">Deep study sessions</p>
           </div>
         </div>
 
         {completedSessions > 0 && (
-          <span className="flex items-center gap-1 text-[11px] font-medium text-amber-400 bg-zinc-800 border border-zinc-750 px-2 py-0.5 rounded-full">
-            <Sparkles className="w-3 h-3" />
-            {completedSessions} Sessions
+          <span className="flex items-center gap-1 text-[11px] font-mono text-zinc-200 bg-[#181822] border border-white/[0.08] px-2.5 py-0.5 rounded-full">
+            <Sparkles className="w-3 h-3 text-white" />
+            {completedSessions} sessions
           </span>
         )}
       </div>
 
       {/* Target Selector Card */}
-      <div className="bg-zinc-950/60 border border-zinc-800/80 rounded-xl p-3 space-y-1.5">
+      <div className="bg-[#08080b] border border-white/[0.08] rounded-xl p-3 space-y-1.5">
         <div className="flex items-center justify-between text-[11px] text-zinc-400">
-          <span className="font-medium">Focus Task:</span>
+          <span className="font-medium">Active Task</span>
           {selectedTarget ? (
-            <span className="text-zinc-200 font-medium">{selectedTarget.subject}</span>
+            <span className="text-white font-medium font-mono">[{selectedTarget.subject}]</span>
           ) : (
-            <span className="text-zinc-500">General Session</span>
+            <span className="text-zinc-500 font-mono">General</span>
           )}
         </div>
 
         <select
           value={activeTargetId || ''}
           onChange={(e) => onSelectTarget(e.target.value || null)}
-          className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-zinc-600"
+          className="w-full bg-[#121217] border border-white/[0.08] rounded-lg px-2.5 py-2 text-xs text-zinc-200 focus:outline-none focus:border-white/30"
         >
-          <option value="">General Study (No task attached)</option>
+          <option value="">General Study (No task selected)</option>
           {targets.map((t) => (
             <option key={t.id} value={t.id}>
               [{t.subject}] {t.chapterName ? `${t.chapterName} • ` : ''}
-              {t.task.slice(0, 32)}...
+              {t.task.slice(0, 36)}...
             </option>
           ))}
         </select>
@@ -161,9 +161,9 @@ export const StudyTimer: React.FC<StudyTimerProps> = ({
         {selectedTarget && (
           <div className="text-[11px] text-zinc-400 pt-1 flex items-center gap-1.5">
             <ChevronRight className="w-3 h-3 text-zinc-500 shrink-0" />
-            <span className="truncate">{selectedTarget.task}</span>
+            <span className="truncate text-zinc-300">{selectedTarget.task}</span>
             {selectedTarget.timeSpentSeconds ? (
-              <span className="text-emerald-400 ml-auto shrink-0 font-medium text-[10px]">
+              <span className="text-white ml-auto shrink-0 font-mono text-[10px]">
                 {Math.round(selectedTarget.timeSpentSeconds / 60)}m logged
               </span>
             ) : null}
@@ -171,22 +171,22 @@ export const StudyTimer: React.FC<StudyTimerProps> = ({
         )}
       </div>
 
-      {/* Timer Display */}
-      <div className="flex flex-col items-center justify-center py-3">
-        <div className="text-6xl sm:text-7xl font-mono font-bold tracking-tight text-zinc-100 tabular-nums">
+      {/* Giant Minimalist Timer Display */}
+      <div className="flex flex-col items-center justify-center py-4">
+        <div className="text-6xl sm:text-7xl font-mono font-bold tracking-tight text-white tabular-nums select-none">
           {timeFormatted}
         </div>
 
-        {/* Sleek thin progress indicator */}
-        <div className="w-44 h-1 bg-zinc-800 rounded-full mt-4 overflow-hidden">
+        {/* Minimal thin progress track */}
+        <div className="w-48 h-1.5 bg-[#14141a] rounded-full mt-4 overflow-hidden border border-white/[0.06]">
           <div
-            className="h-full bg-zinc-200 rounded-full transition-all duration-300"
+            className="h-full bg-white rounded-full transition-all duration-300"
             style={{ width: `${progressPercent}%` }}
           />
         </div>
 
-        <div className="text-xs text-zinc-400 mt-2 font-medium">
-          {mode === 'countdown' ? `${initialMinutes} min countdown` : 'Stopwatch active'}
+        <div className="text-xs text-zinc-400 mt-2.5 font-mono">
+          {mode === 'countdown' ? `${initialMinutes} min countdown` : 'Continuous stopwatch'}
         </div>
       </div>
 
@@ -201,10 +201,10 @@ export const StudyTimer: React.FC<StudyTimerProps> = ({
           <button
             key={preset.mins}
             onClick={() => handleSetPreset(preset.mins)}
-            className={`py-1.5 rounded-xl text-xs font-medium border transition active:scale-95 ${
+            className={`py-2 rounded-xl text-xs font-mono transition active:scale-95 ${
               mode === 'countdown' && initialMinutes === preset.mins
-                ? 'bg-zinc-100 text-zinc-900 border-white font-semibold'
-                : 'bg-zinc-900/60 text-zinc-400 border-zinc-800 hover:text-zinc-200'
+                ? 'bg-white text-zinc-950 font-semibold shadow-sm'
+                : 'bg-[#101014] text-zinc-400 border border-white/[0.06] hover:text-white'
             }`}
           >
             {preset.label}
@@ -215,10 +215,10 @@ export const StudyTimer: React.FC<StudyTimerProps> = ({
       <div className="flex items-center justify-center">
         <button
           onClick={handleSetStopwatch}
-          className={`px-3 py-1 rounded-lg text-xs font-medium border transition ${
+          className={`px-3 py-1 rounded-lg text-xs font-medium transition ${
             mode === 'stopwatch'
-              ? 'bg-zinc-800 text-zinc-100 border-zinc-700'
-              : 'text-zinc-500 hover:text-zinc-300 border-transparent hover:border-zinc-800'
+              ? 'bg-white text-zinc-950 font-semibold'
+              : 'text-zinc-500 hover:text-zinc-300'
           }`}
         >
           Continuous Stopwatch
@@ -226,10 +226,10 @@ export const StudyTimer: React.FC<StudyTimerProps> = ({
       </div>
 
       {/* Main Controls */}
-      <div className="flex items-center justify-center gap-3 pt-1">
+      <div className="flex items-center justify-center gap-2.5 pt-1">
         <button
           onClick={handleReset}
-          className="w-11 h-11 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:text-zinc-200 active:scale-95 transition"
+          className="w-12 h-12 rounded-xl bg-[#121217] border border-white/[0.08] flex items-center justify-center text-zinc-400 hover:text-white active:scale-95 transition"
           title="Reset"
         >
           <RotateCcw className="w-4 h-4" />
@@ -243,10 +243,10 @@ export const StudyTimer: React.FC<StudyTimerProps> = ({
               setIsRunning(true);
             }
           }}
-          className={`flex-1 max-w-[190px] h-12 rounded-xl font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition active:scale-95 ${
+          className={`flex-1 max-w-[200px] h-12 rounded-xl font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition active:scale-95 ${
             isRunning
-              ? 'bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold'
-              : 'bg-zinc-100 hover:bg-white text-zinc-900 font-bold'
+              ? 'bg-[#1e1e26] border border-white/[0.2] text-white'
+              : 'bg-white hover:bg-zinc-200 text-zinc-950 font-semibold'
           }`}
         >
           {isRunning ? (
@@ -269,8 +269,8 @@ export const StudyTimer: React.FC<StudyTimerProps> = ({
                 await onLogTime(activeTargetId, Math.max(300, (initialMinutes * 60 - timeLeft)));
               }
             }}
-            className="w-11 h-11 rounded-xl bg-zinc-800 border border-zinc-700 flex items-center justify-center text-emerald-400 active:scale-95 transition"
-            title="Log Time & Complete Target"
+            className="w-12 h-12 rounded-xl bg-[#121217] border border-white/[0.08] flex items-center justify-center text-white active:scale-95 transition"
+            title="Log Time & Submit Target"
           >
             <Check className="w-4 h-4" />
           </button>

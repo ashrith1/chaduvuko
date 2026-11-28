@@ -19,37 +19,21 @@ interface DailyTargetsProps {
 const SUBJECT_CONFIG: Record<
   SubjectType,
   {
-    badgeText: string;
     icon: string;
-    dotColor: string;
-    glowClass: string;
-    borderAccent: string;
-    gradientBg: string;
+    code: string;
   }
 > = {
   Maths: {
-    badgeText: 'text-violet-400',
     icon: '📐',
-    dotColor: 'bg-violet-400',
-    glowClass: 'glow-maths',
-    borderAccent: 'border-violet-500/30',
-    gradientBg: 'from-violet-950/20 via-zinc-900/70 to-zinc-950/90'
+    code: 'MATH'
   },
   Physics: {
-    badgeText: 'text-sky-400',
     icon: '⚡',
-    dotColor: 'bg-sky-400',
-    glowClass: 'glow-physics',
-    borderAccent: 'border-sky-500/30',
-    gradientBg: 'from-sky-950/20 via-zinc-900/70 to-zinc-950/90'
+    code: 'PHYS'
   },
   Chemistry: {
-    badgeText: 'text-emerald-400',
     icon: '🧪',
-    dotColor: 'bg-emerald-400',
-    glowClass: 'glow-chemistry',
-    borderAccent: 'border-emerald-500/30',
-    gradientBg: 'from-emerald-950/20 via-zinc-900/70 to-zinc-950/90'
+    code: 'CHEM'
   }
 };
 
@@ -121,32 +105,28 @@ export const DailyTargets: React.FC<DailyTargetsProps> = ({
   };
 
   return (
-    <div className="space-y-4 pb-12 sm:pb-4">
-      {/* Daily Progress Glassmorphic Hero Card */}
-      <div className="glass-panel rounded-3xl p-4 sm:p-6 space-y-5 shadow-2xl relative overflow-hidden">
-        {/* Subtle Ambient Background Gradients */}
-        <div className="absolute -top-20 -right-20 w-60 h-60 bg-violet-600/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-20 -left-20 w-60 h-60 bg-emerald-600/10 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <span className="text-2xl p-1.5 rounded-xl bg-zinc-950/70 border border-white/10 shadow-inner">
-                {currentUser?.avatar || '👤'}
-              </span>
-              <div>
-                <h2 className="text-base sm:text-lg font-bold text-white tracking-tight flex items-center gap-2">
-                  <span>{currentUser?.name ? `${currentUser.name}'s Goals` : 'Daily Goals'}</span>
-                  {currentUser?.streak ? (
-                    <span className="text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full flex items-center gap-1">
-                      🔥 {currentUser.streak}d streak
-                    </span>
-                  ) : null}
+    <div className="space-y-4 pb-14 sm:pb-6">
+      {/* Daily Progress Minimalist Hero Card */}
+      <div className="mono-card rounded-2xl sm:rounded-3xl p-4 sm:p-5 space-y-4 relative overflow-hidden">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5">
+          <div className="flex items-center gap-3">
+            <span className="text-2xl p-2 rounded-xl bg-[#14141a] border border-white/[0.08] shadow-sm">
+              {currentUser?.avatar || '👤'}
+            </span>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm sm:text-base font-semibold text-white tracking-tight">
+                  {currentUser?.name ? `${currentUser.name}'s Checklist` : 'Daily Checklist'}
                 </h2>
-                <p className="text-xs text-zinc-400 mt-0.5">
-                  BIEAP 12th Board checklist • Track daily marks mastery
-                </p>
+                {currentUser?.streak ? (
+                  <span className="text-[10px] font-mono text-zinc-300 bg-[#181822] border border-white/[0.08] px-2 py-0.5 rounded-full">
+                    🔥 {currentUser.streak}d streak
+                  </span>
+                ) : null}
               </div>
+              <p className="text-xs text-zinc-400 mt-0.5">
+                Class 12 Board Prep • Track syllabus & marks
+              </p>
             </div>
           </div>
 
@@ -154,48 +134,47 @@ export const DailyTargets: React.FC<DailyTargetsProps> = ({
           <div className="w-full sm:w-auto flex items-center gap-2">
             <button
               onClick={() => onOpenAddModal('Maths', true)}
-              className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 text-xs font-bold shadow-lg shadow-white/5 active-press transition"
+              className="w-full sm:w-auto flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 text-xs font-semibold shadow-sm active-press transition"
             >
               <Users className="w-3.5 h-3.5" />
-              <span>Broadcast to Group</span>
+              <span>Broadcast Goal to Group</span>
             </button>
           </div>
         </div>
 
-        {/* Dynamic Dual Progress Meter */}
-        <div className="relative z-10 space-y-2.5 pt-2 border-t border-white/10">
+        {/* Dynamic Minimalist Progress Meter */}
+        <div className="space-y-2 pt-2 border-t border-white/[0.06]">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-zinc-200 font-medium flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-              <span>Today's Completion:</span>
-              <strong className="text-emerald-300 font-bold ml-0.5">
+            <span className="text-zinc-300 font-medium flex items-center gap-1.5">
+              <CheckCircle2 className="w-3.5 h-3.5 text-white" />
+              <span>Progress:</span>
+              <strong className="text-white font-semibold">
                 {completedTargets} of {totalTargets} ({memberDailyCompletionPercent}%)
               </strong>
             </span>
-            <span className="text-xs font-semibold text-zinc-300 bg-white/5 px-2.5 py-1 rounded-lg border border-white/5">
-              Marks Earned: <strong className="text-violet-300">{completedWeightageToday}/{totalWeightageToday} M</strong>
+            <span className="text-[11px] font-mono text-zinc-300 bg-[#14141a] px-2 py-0.5 rounded-lg border border-white/[0.06]">
+              {completedWeightageToday}/{totalWeightageToday} Marks
             </span>
           </div>
 
-          {/* Glowing Multi-Segment Progress Bar */}
-          <div className="w-full h-2.5 bg-zinc-950/80 rounded-full overflow-hidden p-0.5 border border-white/10 shadow-inner">
+          {/* Monochromatic Solid Progress Bar */}
+          <div className="w-full h-2 bg-[#14141a] rounded-full overflow-hidden p-0.5 border border-white/[0.06]">
             <div
-              className="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-sky-400 rounded-full transition-all duration-500 shadow-sm"
+              className="h-full bg-white rounded-full transition-all duration-500 shadow-sm"
               style={{ width: `${memberDailyCompletionPercent}%` }}
             />
           </div>
 
           <div className="flex items-center justify-between text-[11px] text-zinc-400 pt-0.5">
-            <span className="flex items-center gap-1">
-              <span>Subjects Active:</span>
-              <strong className="text-zinc-200">{subjectsCompletedCount}/3 completed</strong>
+            <span className="text-zinc-400">
+              Active: <strong className="text-zinc-200">{subjectsCompletedCount}/3 completed</strong>
             </span>
-            <span className="font-mono text-zinc-400">📅 {selectedDate}</span>
+            <span className="font-mono text-zinc-500">{selectedDate}</span>
           </div>
         </div>
 
-        {/* 3-Subject Modern Status Chips */}
-        <div className="relative z-10 grid grid-cols-3 gap-2 sm:gap-3">
+        {/* 3-Subject Monochromatic Status Indicators */}
+        <div className="grid grid-cols-3 gap-2">
           {subjects.map((sub) => {
             const hasDone = targetsBySubject[sub].some((t) => t.completed);
             const hasAny = targetsBySubject[sub].length > 0;
@@ -206,23 +185,23 @@ export const DailyTargets: React.FC<DailyTargetsProps> = ({
                 key={sub}
                 className={`py-2 px-2.5 rounded-xl border text-center transition-all ${
                   hasDone
-                    ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-200 shadow-sm'
+                    ? 'bg-[#181822] border-white/[0.2] text-white'
                     : hasAny
-                    ? 'bg-zinc-900/60 border-white/10 text-zinc-200'
-                    : 'bg-zinc-950/40 border-white/5 text-zinc-500'
+                    ? 'bg-[#101014] border-white/[0.08] text-zinc-300'
+                    : 'bg-[#08080a] border-white/[0.04] text-zinc-500'
                 }`}
               >
-                <div className="flex items-center justify-center gap-1.5 text-xs font-bold">
-                  <span>{cfg.icon}</span>
-                  <span className={cfg.badgeText}>{sub}</span>
+                <div className="flex items-center justify-center gap-1.5 text-xs font-semibold">
+                  <span className="text-xs">{cfg.icon}</span>
+                  <span>{sub}</span>
                 </div>
-                <div className="text-[10px] mt-0.5 font-medium">
+                <div className="text-[10px] mt-0.5 font-mono">
                   {hasDone ? (
-                    <span className="text-emerald-400 font-bold">✓ 100% Done</span>
+                    <span className="text-white font-medium">✓ Completed</span>
                   ) : hasAny ? (
-                    <span className="text-amber-400">In Progress</span>
+                    <span className="text-zinc-400">In Progress</span>
                   ) : (
-                    <span className="text-zinc-500">No Goals</span>
+                    <span className="text-zinc-600">No Goals</span>
                   )}
                 </div>
               </div>
@@ -233,11 +212,11 @@ export const DailyTargets: React.FC<DailyTargetsProps> = ({
 
       {/* Unfinished Previous Targets Banner */}
       {pendingPreviousTargets.length > 0 && (
-        <div className="glass-panel border-amber-500/30 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs animate-fade-in shadow-lg glow-amber">
-          <div className="flex items-center gap-2.5 text-amber-300">
-            <Clock className="w-4 h-4 shrink-0 text-amber-400" />
+        <div className="mono-card border-white/[0.12] rounded-2xl p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs animate-fade-in shadow-md">
+          <div className="flex items-center gap-2 text-zinc-300">
+            <Clock className="w-4 h-4 shrink-0 text-white" />
             <span>
-              You have <strong className="text-amber-100 font-bold">{pendingPreviousTargets.length}</strong> unfinished goal(s) from earlier days.
+              You have <strong className="text-white font-bold">{pendingPreviousTargets.length}</strong> unfinished goal(s) from earlier days.
             </span>
           </div>
           <button
@@ -245,15 +224,15 @@ export const DailyTargets: React.FC<DailyTargetsProps> = ({
             onClick={() => {
               pendingPreviousTargets.forEach((t) => onRescheduleTarget?.(t.id, selectedDate));
             }}
-            className="px-3.5 py-1.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/40 rounded-xl font-semibold text-xs whitespace-nowrap transition active-press"
+            className="px-3.5 py-1.5 bg-white text-zinc-950 hover:bg-zinc-200 rounded-xl font-semibold text-xs whitespace-nowrap transition active-press"
           >
             Carry Over to Today &rarr;
           </button>
         </div>
       )}
 
-      {/* 3 Subject Columns / Glassmorphic Glowing Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      {/* 3 Subject Columns / Minimalist Monochromatic Cards */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5 sm:gap-4">
         {subjects.map((subject) => {
           const cfg = SUBJECT_CONFIG[subject];
           const subTargets = targetsBySubject[subject];
@@ -266,40 +245,40 @@ export const DailyTargets: React.FC<DailyTargetsProps> = ({
           return (
             <div
               key={subject}
-              className={`rounded-3xl border ${cfg.borderAccent} bg-gradient-to-b ${cfg.gradientBg} ${cfg.glowClass} backdrop-blur-xl flex flex-col justify-between overflow-hidden shadow-xl transition-all duration-300`}
+              className="mono-card rounded-2xl sm:rounded-3xl flex flex-col justify-between overflow-hidden shadow-sm"
             >
               {/* Header */}
-              <div className="p-4 border-b border-white/5 bg-zinc-950/40 flex items-center justify-between">
+              <div className="p-3.5 sm:p-4 border-b border-white/[0.06] bg-[#09090c] flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <span className="text-xl p-1 rounded-xl bg-zinc-900/80 border border-white/10 shadow-sm">{cfg.icon}</span>
+                  <span className="text-lg p-1.5 rounded-xl bg-[#14141a] border border-white/[0.08]">{cfg.icon}</span>
                   <div>
-                    <h3 className="font-bold text-white text-sm">
+                    <h3 className="font-semibold text-white text-xs sm:text-sm">
                       {subject}
                     </h3>
-                    <div className="flex items-center gap-1.5 text-[11px] text-zinc-400">
-                      <span className="font-medium text-zinc-300">{doneCount}/{subTargets.length} done</span>
-                      {subjectWeightage > 0 && <span>• <strong className={cfg.badgeText}>{subjectWeightage} Marks</strong></span>}
+                    <div className="flex items-center gap-1.5 text-[11px] text-zinc-400 font-mono">
+                      <span>{doneCount}/{subTargets.length} done</span>
+                      {subjectWeightage > 0 && <span>• {subjectWeightage} Marks</span>}
                     </div>
                   </div>
                 </div>
 
                 <button
                   onClick={() => onOpenAddModal(subject, false)}
-                  className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/10 font-semibold active-press transition"
+                  className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-xl bg-[#16161c] hover:bg-[#202028] text-white border border-white/[0.08] font-medium active-press transition"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Add Goal</span>
+                  <span>Add</span>
                 </button>
               </div>
 
               {/* Task Cards List */}
               <div className="p-3 space-y-2.5 flex-1 min-h-[140px]">
                 {subTargets.length === 0 ? (
-                  <div className="h-full min-h-[130px] flex flex-col items-center justify-center text-center p-4 border border-dashed border-white/10 rounded-2xl bg-zinc-950/20">
+                  <div className="h-full min-h-[130px] flex flex-col items-center justify-center text-center p-4 border border-dashed border-white/[0.06] rounded-2xl bg-[#08080a]">
                     <p className="text-xs text-zinc-500 font-medium">No {subject} goals for today</p>
                     <button
                       onClick={() => onOpenAddModal(subject, false)}
-                      className="mt-2 text-xs font-semibold px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-zinc-200 hover:text-white border border-white/10 transition active-press flex items-center gap-1.5"
+                      className="mt-2 text-xs font-semibold px-3 py-1.5 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 transition active-press flex items-center gap-1.5 shadow-sm"
                     >
                       <Plus className="w-3 h-3" />
                       <span>Set {subject} Goal</span>
@@ -309,21 +288,21 @@ export const DailyTargets: React.FC<DailyTargetsProps> = ({
                   subTargets.map((target) => (
                     <div
                       key={target.id}
-                      className={`group p-3.5 rounded-2xl border transition-all duration-200 active-press ${
+                      className={`group p-3.5 rounded-2xl border transition-all duration-200 active:scale-[0.99] ${
                         target.completed
-                          ? 'glass-card opacity-70 border-white/5 bg-zinc-950/50'
-                          : 'glass-card hover:border-white/20 bg-zinc-900/60 shadow-lg'
+                          ? 'bg-[#08080a] border-white/[0.04] opacity-65'
+                          : 'bg-[#101014] hover:bg-[#14141a] border-white/[0.08] shadow-sm'
                       }`}
                     >
                       <div className="flex items-start gap-3">
-                        {/* Interactive Checkbox with Glow */}
+                        {/* Interactive Checkbox */}
                         <button
                           onClick={() => handleCheckboxClick(target)}
                           className="mt-0.5 p-0.5 text-zinc-400 hover:text-white active:scale-90 transition shrink-0"
                           title={target.completed ? "Mark incomplete" : "End & complete task"}
                         >
                           {target.completed ? (
-                            <CheckCircle2 className="w-5 h-5 text-emerald-400 fill-emerald-950 drop-shadow-[0_0_8px_rgba(52,211,153,0.5)]" />
+                            <CheckCircle2 className="w-5 h-5 text-white fill-white text-black" />
                           ) : (
                             <Circle className="w-5 h-5 text-zinc-600 hover:text-zinc-300" />
                           )}
@@ -333,25 +312,25 @@ export const DailyTargets: React.FC<DailyTargetsProps> = ({
                           {/* Badges */}
                           <div className="flex items-center gap-1.5 flex-wrap mb-1.5">
                             {target.chapterName && (
-                              <span className="text-[10px] font-semibold text-zinc-200 bg-white/10 px-2 py-0.5 rounded-md truncate max-w-[140px] border border-white/5">
+                              <span className="text-[10px] font-medium text-zinc-200 bg-[#181820] px-2 py-0.5 rounded-md truncate max-w-[140px] border border-white/[0.06]">
                                 {target.chapterName}
                               </span>
                             )}
 
                             {target.exercise && (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-violet-500/15 text-violet-300 border border-violet-500/30">
+                              <span className="text-[10px] font-mono text-zinc-300 px-2 py-0.5 rounded-md bg-[#181820] border border-white/[0.06]">
                                 {target.exercise}
                               </span>
                             )}
 
                             {target.questionCategory && target.questionCategory !== 'All' && (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                              <span className="text-[10px] font-mono text-zinc-300 px-2 py-0.5 rounded-md bg-[#181820] border border-white/[0.06]">
                                 {target.questionCategory}
                               </span>
                             )}
 
                             {target.weightage ? (
-                              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-zinc-800/80 text-zinc-300 border border-white/5">
+                              <span className="text-[10px] font-mono text-zinc-300 px-1.5 py-0.5 rounded-md bg-[#181820] border border-white/[0.06]">
                                 {target.weightage}M
                               </span>
                             ) : null}
@@ -359,7 +338,7 @@ export const DailyTargets: React.FC<DailyTargetsProps> = ({
 
                           {/* Task Description */}
                           <p
-                            className={`text-xs leading-relaxed font-medium ${
+                            className={`text-xs leading-relaxed font-normal ${
                               target.completed
                                 ? 'line-through text-zinc-500'
                                 : 'text-zinc-100'
@@ -370,8 +349,8 @@ export const DailyTargets: React.FC<DailyTargetsProps> = ({
 
                           {/* Completed Questions Log Badge */}
                           {target.completed && (
-                            <div className="mt-2 inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-300 bg-emerald-950/60 border border-emerald-500/30 px-2 py-0.5 rounded-md shadow-sm">
-                              <Check className="w-3 h-3 stroke-[3]" />
+                            <div className="mt-2 inline-flex items-center gap-1.5 text-[10px] font-medium text-white bg-white/[0.08] border border-white/[0.1] px-2 py-0.5 rounded-md">
+                              <Check className="w-3 h-3 stroke-[2.5]" />
                               <span>
                                 {target.completedQuestionsType === 'all'
                                   ? 'All Questions Completed'
@@ -382,15 +361,15 @@ export const DailyTargets: React.FC<DailyTargetsProps> = ({
 
                           {/* Status Badge */}
                           {!target.completed && target.status === 'in_progress' && (
-                            <div className="mt-2 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold animate-pulse">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                            <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/[0.1] border border-white/[0.2] text-white text-[10px] font-semibold animate-pulse">
+                              <span className="w-1.5 h-1.5 rounded-full bg-white" />
                               <span>In Progress</span>
                             </div>
                           )}
 
                           {/* Action footer */}
-                          <div className="mt-2.5 flex items-center justify-between text-[11px] pt-2 border-t border-white/5">
-                            <span className="text-zinc-400 flex items-center gap-1 font-mono">
+                          <div className="mt-2.5 flex items-center justify-between text-[11px] pt-2 border-t border-white/[0.06]">
+                            <span className="text-zinc-500 flex items-center gap-1 font-mono">
                               <Clock className="w-3 h-3 text-zinc-500" />
                               {target.timeSpentSeconds
                                 ? `${Math.round(target.timeSpentSeconds / 60)}m`
@@ -402,7 +381,7 @@ export const DailyTargets: React.FC<DailyTargetsProps> = ({
                                 target.status === 'in_progress' ? (
                                   <button
                                     onClick={() => setCompletingTarget(target)}
-                                    className="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-[11px] active:scale-95 transition shadow-sm flex items-center gap-1"
+                                    className="px-2.5 py-1 rounded-lg bg-white hover:bg-zinc-200 text-black font-semibold text-[11px] active:scale-95 transition shadow-sm flex items-center gap-1"
                                     title="Submit and finish this task"
                                   >
                                     <Check className="w-3 h-3 stroke-[3]" />
@@ -417,10 +396,10 @@ export const DailyTargets: React.FC<DailyTargetsProps> = ({
                                         onStartTimerForTarget(target.id);
                                       }
                                     }}
-                                    className="px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-500 text-white font-bold text-[11px] active:scale-95 transition shadow-sm flex items-center gap-1"
+                                    className="px-2.5 py-1 rounded-lg bg-white hover:bg-zinc-200 text-black font-semibold text-[11px] active:scale-95 transition shadow-sm flex items-center gap-1"
                                     title="Start working on this task"
                                   >
-                                    <Play className="w-2.5 h-2.5 fill-current text-white" />
+                                    <Play className="w-2.5 h-2.5 fill-current text-black" />
                                     <span>Start Task</span>
                                   </button>
                                 )
@@ -428,7 +407,7 @@ export const DailyTargets: React.FC<DailyTargetsProps> = ({
 
                               <button
                                 onClick={() => onStartTimerForTarget(target.id)}
-                                className="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-zinc-200 border border-white/10 flex items-center gap-1 active:scale-95 transition text-[11px] font-medium"
+                                className="px-2 py-1 rounded-lg bg-[#16161c] hover:bg-[#202028] text-zinc-300 border border-white/[0.08] flex items-center gap-1 active:scale-95 transition text-[11px] font-medium"
                                 title="Open timer for this goal"
                               >
                                 <Clock className="w-2.5 h-2.5 text-zinc-400" />
@@ -437,7 +416,7 @@ export const DailyTargets: React.FC<DailyTargetsProps> = ({
 
                               <button
                                 onClick={() => onDeleteTarget(target.id)}
-                                className="p-1 text-zinc-500 hover:text-rose-400 transition"
+                                className="p-1 text-zinc-600 hover:text-white transition"
                                 title="Delete task"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -464,16 +443,16 @@ export const DailyTargets: React.FC<DailyTargetsProps> = ({
       />
 
       {/* Footer link to syllabus */}
-      <div className="flex items-center justify-between p-3 bg-zinc-900/40 border border-zinc-800/80 rounded-xl text-xs text-zinc-400">
+      <div className="flex items-center justify-between p-3.5 mono-card rounded-2xl text-xs text-zinc-400">
         <div className="flex items-center gap-2">
           <BookOpen className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-          <span className="truncate">View AP BIEAP chapter list & question weightages</span>
+          <span className="truncate">View AP BIEAP chapter blueprint & weightages</span>
         </div>
         <button
           onClick={onNavigateToSyllabus}
-          className="text-zinc-200 hover:text-white font-medium transition text-xs shrink-0 ml-2"
+          className="text-white hover:underline font-medium transition text-xs shrink-0 ml-2"
         >
-          View Syllabus →
+          View Blueprint →
         </button>
       </div>
     </div>

@@ -563,8 +563,8 @@ export const App: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#09090b] flex flex-col items-center justify-center text-zinc-400 gap-3">
-        <div className="w-7 h-7 border-2 border-zinc-400 border-t-transparent rounded-full animate-spin" />
+      <div className="min-h-screen bg-[#040405] flex flex-col items-center justify-center text-zinc-400 gap-3">
+        <div className="w-7 h-7 border-2 border-white/20 border-t-white rounded-full animate-spin" />
         <p className="text-xs font-medium tracking-tight text-zinc-300">Loading {appSettings.appTitle}...</p>
       </div>
     );
@@ -588,7 +588,7 @@ export const App: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen bg-[#09090b] text-zinc-100 flex flex-col selection:bg-zinc-700 selection:text-white">
+    <div className="min-h-screen bg-[#040405] text-zinc-100 flex flex-col selection:bg-zinc-800 selection:text-white">
       {/* Top Header */}
       <Header
         currentUser={currentUser}

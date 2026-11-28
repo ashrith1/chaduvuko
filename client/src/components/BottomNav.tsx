@@ -25,55 +25,43 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   const navItems = [
     {
       id: 'daily' as const,
-      label: 'Daily',
-      icon: CheckSquare,
-      color: 'text-violet-400',
-      activeBg: 'bg-violet-500/15 border-violet-500/30'
-    },
-    {
-      id: 'calendar' as const,
-      label: 'Calendar',
-      icon: CalendarIcon,
-      color: 'text-indigo-400',
-      activeBg: 'bg-indigo-500/15 border-indigo-500/30'
+      label: 'Tasks',
+      icon: CheckSquare
     },
     {
       id: 'timer' as const,
-      label: 'Timer',
-      icon: Clock,
-      color: 'text-emerald-400',
-      activeBg: 'bg-emerald-500/15 border-emerald-500/30'
+      label: 'Focus',
+      icon: Clock
+    },
+    {
+      id: 'group' as const,
+      label: 'Circle',
+      icon: Users
     },
     {
       id: 'syllabus' as const,
       label: 'Syllabus',
-      icon: BookOpen,
-      color: 'text-sky-400',
-      activeBg: 'bg-sky-500/15 border-sky-500/30'
+      icon: BookOpen
     },
     {
-      id: 'group' as const,
-      label: 'Friends',
-      icon: Users,
-      color: 'text-rose-400',
-      activeBg: 'bg-rose-500/15 border-rose-500/30'
+      id: 'calendar' as const,
+      label: 'Calendar',
+      icon: CalendarIcon
     },
     ...(isAdmin
       ? [
           {
             id: 'admin' as const,
             label: 'Admin',
-            icon: Shield,
-            color: 'text-amber-400',
-            activeBg: 'bg-amber-500/15 border-amber-500/30'
+            icon: Shield
           }
         ]
       : [])
   ];
 
   return (
-    <div className="md:hidden fixed bottom-3 inset-x-3 z-40 max-w-lg mx-auto">
-      <nav className="glass-panel rounded-2xl p-1.5 shadow-2xl border border-white/10 backdrop-blur-2xl flex items-center justify-around">
+    <div className="md:hidden fixed bottom-3 inset-x-3 z-40 max-w-md mx-auto">
+      <nav className="glass-nav rounded-2xl p-1.5 shadow-2xl flex items-center justify-around border border-white/[0.09]">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = currentTab === item.id;
@@ -81,28 +69,30 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           return (
             <button
               key={item.id}
-              onClick={() => onTabChange(item.id)}
-              className={`relative flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all duration-200 active:scale-90 ${
+              onClick={() => {
+                if ('vibrate' in navigator) {
+                  try { navigator.vibrate(12); } catch (_) {}
+                }
+                onTabChange(item.id);
+              }}
+              className={`relative flex flex-col items-center justify-center py-1.5 px-3 rounded-xl transition-all duration-200 active:scale-90 ${
                 isActive
-                  ? `${item.activeBg} border text-zinc-100 shadow-sm`
-                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/5 border border-transparent'
+                  ? 'bg-zinc-100 text-zinc-950 font-semibold shadow-sm'
+                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]'
               }`}
             >
               <Icon
                 className={`w-4 h-4 transition-transform duration-200 ${
-                  isActive ? `${item.color} scale-110` : 'text-zinc-400'
+                  isActive ? 'scale-105 stroke-[2.2]' : 'stroke-[1.8]'
                 }`}
               />
               <span
-                className={`text-[10px] font-medium tracking-tight mt-0.5 ${
-                  isActive ? 'text-zinc-100 font-semibold' : 'text-zinc-400'
+                className={`text-[10px] tracking-tight mt-0.5 ${
+                  isActive ? 'font-semibold text-zinc-950' : 'text-zinc-400 font-medium'
                 }`}
               >
                 {item.label}
               </span>
-              {isActive && (
-                <span className="absolute -bottom-1 w-1 h-1 rounded-full bg-zinc-200" />
-              )}
             </button>
           );
         })}

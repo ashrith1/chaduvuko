@@ -2,11 +2,9 @@ import React, { useState } from 'react';
 import type { GroupOverview, User } from '../types';
 import {
   Flame,
-  Trophy,
   Users,
   Copy,
   Check,
-  UserPlus,
   LogOut,
   Sparkles,
   Link as LinkIcon,
@@ -31,7 +29,6 @@ interface GroupHubProps {
 export const GroupHub: React.FC<GroupHubProps> = ({
   currentUser,
   overview,
-  onOpenNewUserModal,
   onUpdateStatus,
   onCreateGroup,
   onJoinGroup,
@@ -79,7 +76,7 @@ export const GroupHub: React.FC<GroupHubProps> = ({
       if (onCreateGroup) {
         await onCreateGroup(groupNameInput.trim());
         setGroupNameInput('');
-        confetti({ particleCount: 60, spread: 80, origin: { y: 0.6 } });
+        confetti({ particleCount: 50, spread: 70, origin: { y: 0.6 } });
       }
     } catch (err: any) {
       setErrorMsg(err.message || 'Failed to create group');
@@ -97,10 +94,10 @@ export const GroupHub: React.FC<GroupHubProps> = ({
       if (onJoinGroup) {
         await onJoinGroup(inviteCodeInput.trim());
         setInviteCodeInput('');
-        confetti({ particleCount: 70, spread: 90, origin: { y: 0.6 } });
+        confetti({ particleCount: 50, spread: 70, origin: { y: 0.6 } });
       }
     } catch (err: any) {
-      setErrorMsg(err.message || 'Failed to join group. Please check the invite code.');
+      setErrorMsg(err.message || 'Failed to join group. Please check invite code.');
     } finally {
       setIsJoining(false);
     }
@@ -116,46 +113,44 @@ export const GroupHub: React.FC<GroupHubProps> = ({
   };
 
   // =========================================================
-  // 1. SOLO STUDY MODE (User is studying alone)
+  // 1. SOLO STUDY MODE
   // =========================================================
   if (!inGroup) {
     return (
-      <div className="space-y-6 max-w-4xl mx-auto">
-        {/* Solo Study Privacy Banner */}
-        <div className="glass-panel border-white/10 rounded-3xl p-6 sm:p-7 relative overflow-hidden shadow-2xl space-y-4">
-          <div className="absolute -top-16 -right-16 w-44 h-44 bg-violet-600/15 rounded-full blur-3xl pointer-events-none" />
-
+      <div className="space-y-4 sm:space-y-6 max-w-4xl mx-auto pb-14 sm:pb-6">
+        {/* Solo Study Privacy Card */}
+        <div className="mono-card rounded-2xl sm:rounded-3xl p-5 sm:p-6 space-y-4 shadow-sm">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-zinc-800/90 border border-white/10 flex items-center justify-center text-2xl shadow-inner">
+              <div className="w-11 h-11 rounded-2xl bg-[#14141a] border border-white/[0.08] flex items-center justify-center text-xl shadow-inner">
                 {currentUser?.avatar || '🚀'}
               </div>
               <div>
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[11px] font-semibold text-emerald-300 mb-1">
-                  <ShieldCheck className="w-3 h-3" />
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#181820] border border-white/[0.08] text-[10px] font-mono text-zinc-300 mb-1">
+                  <ShieldCheck className="w-3 h-3 text-white" />
                   <span>Solo Study Mode</span>
                 </div>
-                <h2 className="text-lg sm:text-xl font-bold text-white">
-                  Welcome, {currentUser?.name || 'Student'}!
+                <h2 className="text-base sm:text-lg font-semibold text-white tracking-tight">
+                  Welcome, {currentUser?.name || 'Student'}
                 </h2>
                 <p className="text-xs text-zinc-400">
-                  Your daily targets and board exam syllabus progress are completely private.
+                  Your goals and syllabus progress are completely private.
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-2 w-full sm:w-auto">
-              <div className="px-3.5 py-2 rounded-xl bg-zinc-950/70 border border-white/10 text-center flex-1 sm:flex-none">
-                <div className="text-[10px] text-zinc-400 font-medium">Daily Streak</div>
-                <div className="text-sm font-bold text-amber-400 flex items-center justify-center gap-1">
-                  <Flame className="w-3.5 h-3.5 fill-current" />
-                  <span>{currentUser?.streak || 1} Days</span>
+              <div className="px-3.5 py-2 rounded-xl bg-[#101014] border border-white/[0.06] text-center flex-1 sm:flex-none">
+                <div className="text-[10px] text-zinc-500 font-mono uppercase">Streak</div>
+                <div className="text-sm font-semibold text-white flex items-center justify-center gap-1 font-mono">
+                  <Flame className="w-3 h-3" />
+                  <span>{currentUser?.streak || 1}d</span>
                 </div>
               </div>
 
-              <div className="px-3.5 py-2 rounded-xl bg-zinc-950/70 border border-white/10 text-center flex-1 sm:flex-none">
-                <div className="text-[10px] text-zinc-400 font-medium">Target Score</div>
-                <div className="text-sm font-bold text-violet-300">
+              <div className="px-3.5 py-2 rounded-xl bg-[#101014] border border-white/[0.06] text-center flex-1 sm:flex-none">
+                <div className="text-[10px] text-zinc-500 font-mono uppercase">Target</div>
+                <div className="text-sm font-semibold text-white font-mono">
                   {currentUser?.targetScore || '95%+'}
                 </div>
               </div>
@@ -164,81 +159,81 @@ export const GroupHub: React.FC<GroupHubProps> = ({
         </div>
 
         {errorMsg && (
-          <div className="p-3.5 rounded-2xl bg-rose-950/40 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2 animate-shake">
+          <div className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/[0.14] text-zinc-200 text-xs flex items-center gap-2">
             <span>{errorMsg}</span>
           </div>
         )}
 
         {/* 2 Study Group Options: Create or Join */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
           {/* Card A: Create Group */}
-          <div className="glass-panel border-white/10 rounded-3xl p-5 sm:p-6 space-y-4 hover:border-violet-500/30 transition shadow-xl flex flex-col justify-between">
+          <div className="mono-card rounded-2xl sm:rounded-3xl p-5 space-y-4 flex flex-col justify-between">
             <div className="space-y-2">
-              <div className="w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center text-violet-400">
-                <Users className="w-5 h-5" />
+              <div className="w-8 h-8 rounded-xl bg-[#181822] border border-white/[0.08] flex items-center justify-center text-white">
+                <Users className="w-4 h-4" />
               </div>
-              <h3 className="text-base font-bold text-white">Create a Study Group</h3>
+              <h3 className="text-sm sm:text-base font-semibold text-white">Create a Study Group</h3>
               <p className="text-xs text-zinc-400 leading-relaxed">
-                Start a private study circle with your friends. You'll get an invite code and link to share with your classmates.
+                Create a private circle for your study partners. You'll get an invite code and link to share.
               </p>
             </div>
 
-            <form onSubmit={handleCreateSubmit} className="space-y-3 pt-2">
+            <form onSubmit={handleCreateSubmit} className="space-y-3 pt-1">
               <div>
-                <label className="text-xs font-semibold text-zinc-300 block mb-1">Group Name:</label>
+                <label className="text-xs font-medium text-zinc-300 block mb-1">Group Name</label>
                 <input
                   type="text"
                   value={groupNameInput}
                   onChange={(e) => setGroupNameInput(e.target.value)}
-                  placeholder="e.g. Maths 2B Blitz / IPE Toppers"
+                  placeholder="e.g. Maths 2B / Physics Blitz"
                   required
-                  className="w-full bg-zinc-950/80 border border-white/10 hover:border-white/20 focus:border-violet-400 rounded-xl px-3.5 py-2 text-xs text-zinc-100 placeholder-zinc-500 outline-none transition"
+                  className="w-full bg-[#0a0a0d] border border-white/[0.08] focus:border-white/30 rounded-xl px-3.5 py-2 text-xs text-white placeholder-zinc-600 outline-none transition"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={isCreating || !groupNameInput.trim()}
-                className="w-full py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-white text-xs font-bold transition shadow-lg shadow-violet-600/20 active-press flex items-center justify-center gap-1.5"
+                className="w-full py-2.5 rounded-xl bg-white hover:bg-zinc-200 disabled:opacity-40 text-black text-xs font-semibold transition active-press flex items-center justify-center gap-1.5 shadow-sm"
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>{isCreating ? 'Creating Group...' : 'Create Study Group'}</span>
+                <span>{isCreating ? 'Creating...' : 'Create Study Group'}</span>
               </button>
             </form>
           </div>
 
           {/* Card B: Join with Code */}
-          <div className="glass-panel border-white/10 rounded-3xl p-5 sm:p-6 space-y-4 hover:border-sky-500/30 transition shadow-xl flex flex-col justify-between">
+          <div className="mono-card rounded-2xl sm:rounded-3xl p-5 space-y-4 flex flex-col justify-between">
             <div className="space-y-2">
-              <div className="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400">
-                <LinkIcon className="w-5 h-5" />
+              <div className="w-8 h-8 rounded-xl bg-[#181822] border border-white/[0.08] flex items-center justify-center text-white">
+                <LinkIcon className="w-4 h-4" />
               </div>
-              <h3 className="text-base font-bold text-white">Join with Invite Code</h3>
+              <h3 className="text-sm sm:text-base font-semibold text-white">Join with Invite Code</h3>
               <p className="text-xs text-zinc-400 leading-relaxed">
-                Have an invite code or link from a friend? Enter it below to join their study group and study together.
+                Received an invite code or link from a friend? Enter the code below to join their study circle.
               </p>
             </div>
 
-            <form onSubmit={handleJoinSubmit} className="space-y-3 pt-2">
+            <form onSubmit={handleJoinSubmit} className="space-y-3 pt-1">
               <div>
-                <label className="text-xs font-semibold text-zinc-300 block mb-1">Invite Code:</label>
+                <label className="text-xs font-medium text-zinc-300 block mb-1">Invite Code</label>
                 <input
                   type="text"
                   value={inviteCodeInput}
                   onChange={(e) => setInviteCodeInput(e.target.value)}
                   placeholder="e.g. GRP-7X2A"
                   required
-                  className="w-full bg-zinc-950/80 border border-white/10 hover:border-white/20 focus:border-sky-400 rounded-xl px-3.5 py-2 text-xs text-zinc-100 placeholder-zinc-500 uppercase tracking-wider font-mono outline-none transition"
+                  className="w-full bg-[#0a0a0d] border border-white/[0.08] focus:border-white/30 rounded-xl px-3.5 py-2 text-xs text-white placeholder-zinc-600 uppercase tracking-widest font-mono outline-none transition"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={isJoining || !inviteCodeInput.trim()}
-                className="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white text-xs font-bold transition shadow-lg shadow-sky-600/20 active-press flex items-center justify-center gap-1.5"
+                className="w-full py-2.5 rounded-xl bg-[#181822] hover:bg-[#22222e] border border-white/[0.1] disabled:opacity-40 text-white text-xs font-semibold transition active-press flex items-center justify-center gap-1.5"
               >
                 <ChevronRight className="w-4 h-4" />
-                <span>{isJoining ? 'Joining Group...' : 'Join Study Group'}</span>
+                <span>{isJoining ? 'Joining...' : 'Join Study Group'}</span>
               </button>
             </form>
           </div>
@@ -248,25 +243,25 @@ export const GroupHub: React.FC<GroupHubProps> = ({
   }
 
   // =========================================================
-  // 2. ACTIVE STUDY GROUP VIEW (Private to Group Members)
+  // 2. ACTIVE STUDY GROUP VIEW
   // =========================================================
   return (
-    <div className="space-y-5 max-w-5xl mx-auto">
+    <div className="space-y-4 sm:space-y-5 max-w-5xl mx-auto pb-14 sm:pb-6">
       {/* Group Header Card */}
-      <div className="glass-panel border-white/10 rounded-3xl p-5 sm:p-6 shadow-2xl relative overflow-hidden space-y-4">
+      <div className="mono-card rounded-2xl sm:rounded-3xl p-5 space-y-4 shadow-sm">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <span className="text-xl">👥</span>
-              <h2 className="text-lg sm:text-xl font-bold text-white">
+              <span className="text-lg">👥</span>
+              <h2 className="text-base sm:text-lg font-semibold text-white">
                 {group?.name || 'Study Circle'}
               </h2>
-              <span className="px-2.5 py-0.5 rounded-full bg-violet-500/15 border border-violet-500/30 text-violet-300 text-[11px] font-semibold">
+              <span className="px-2 py-0.5 rounded-full bg-[#181822] border border-white/[0.08] text-zinc-300 font-mono text-[10px]">
                 {members.length} Members
               </span>
             </div>
             <p className="text-xs text-zinc-400">
-              Only members of this private group can view shared tasks and study progress.
+              Only members of this group can view shared tasks and study progress.
             </p>
           </div>
 
@@ -274,20 +269,20 @@ export const GroupHub: React.FC<GroupHubProps> = ({
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <button
               onClick={handleCopyCode}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-900 border border-white/10 hover:border-white/20 text-xs font-semibold text-zinc-200 transition active-press"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-zinc-200 text-black text-xs font-semibold transition active-press shadow-sm"
               title="Copy 6-character Invite Code"
             >
-              {copiedCode ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-violet-400" />}
-              <span>{copiedCode ? 'Code Copied!' : `Code: ${group?.inviteCode}`}</span>
+              {copiedCode ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copiedCode ? 'Code Copied' : `Code: ${group?.inviteCode}`}</span>
             </button>
 
             <button
               onClick={handleCopyLink}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-violet-600/20 hover:bg-violet-600/30 text-violet-300 border border-violet-500/30 text-xs font-semibold transition active-press"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#181822] hover:bg-[#20202c] text-white border border-white/[0.08] text-xs font-medium transition active-press"
               title="Copy Shareable Invite Link"
             >
-              {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <LinkIcon className="w-3.5 h-3.5" />}
-              <span>{copiedLink ? 'Link Copied!' : 'Invite Link'}</span>
+              {copiedLink ? <Check className="w-3.5 h-3.5" /> : <LinkIcon className="w-3.5 h-3.5" />}
+              <span>{copiedLink ? 'Link Copied' : 'Invite Link'}</span>
             </button>
 
             {onLeaveGroup && (
@@ -297,7 +292,7 @@ export const GroupHub: React.FC<GroupHubProps> = ({
                     onLeaveGroup();
                   }
                 }}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/20 text-xs font-semibold transition active-press"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-zinc-400 hover:text-white border border-white/[0.06] text-xs font-medium transition active-press"
                 title="Leave this study group"
               >
                 <LogOut className="w-3.5 h-3.5" />
@@ -308,11 +303,11 @@ export const GroupHub: React.FC<GroupHubProps> = ({
         </div>
 
         {/* Live Study Status Updater */}
-        <div className="pt-2 border-t border-white/5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+        <div className="pt-2 border-t border-white/[0.06] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2 text-zinc-300">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span>Your Live Status:</span>
-            <strong className="text-white font-semibold">{currentUser?.status || 'Ready to study'}</strong>
+            <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
+            <span className="text-zinc-400">Live Status:</span>
+            <strong className="text-white font-medium">{currentUser?.status || 'Ready to study'}</strong>
           </div>
 
           {isEditingStatus ? (
@@ -322,19 +317,19 @@ export const GroupHub: React.FC<GroupHubProps> = ({
                 value={statusInput}
                 onChange={(e) => setStatusInput(e.target.value)}
                 placeholder="What are you studying right now?"
-                className="flex-1 sm:w-64 bg-zinc-950 border border-white/10 rounded-xl px-3 py-1 text-xs text-white outline-none focus:border-violet-400"
+                className="flex-1 sm:w-64 bg-[#0a0a0d] border border-white/[0.1] rounded-xl px-3 py-1 text-xs text-white outline-none focus:border-white/30"
                 autoFocus
               />
               <button
                 type="submit"
-                className="px-3 py-1 bg-violet-600 text-white rounded-xl text-xs font-semibold"
+                className="px-3 py-1 bg-white text-black rounded-xl text-xs font-semibold active:scale-95 transition"
               >
                 Save
               </button>
               <button
                 type="button"
                 onClick={() => setIsEditingStatus(false)}
-                className="px-2 py-1 text-zinc-400 hover:text-zinc-200 text-xs"
+                className="px-2 py-1 text-zinc-400 hover:text-white text-xs"
               >
                 Cancel
               </button>
@@ -345,22 +340,21 @@ export const GroupHub: React.FC<GroupHubProps> = ({
                 setStatusInput(currentUser?.status || '');
                 setIsEditingStatus(true);
               }}
-              className="text-violet-400 hover:text-violet-300 text-xs font-semibold underline underline-offset-2"
+              className="text-zinc-300 hover:text-white text-xs font-medium underline underline-offset-4"
             >
-              Update Live Status
+              Update Status
             </button>
           )}
         </div>
       </div>
 
-      {/* Group Members List with Live Status Badges */}
+      {/* Group Members List with Live Activity */}
       <div className="space-y-3">
         <div className="flex items-center justify-between px-1">
-          <h3 className="text-sm font-bold text-zinc-200 flex items-center gap-2">
-            <Trophy className="w-4 h-4 text-amber-400" />
-            <span>Group Members & Live Activity ({members.length})</span>
+          <h3 className="text-xs sm:text-sm font-semibold text-white flex items-center gap-2">
+            <span>Group Members ({members.length})</span>
           </h3>
-          <span className="text-[11px] text-zinc-400">Live Status Visible to Group</span>
+          <span className="text-[11px] text-zinc-500 font-mono">Live Activity</span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
@@ -371,40 +365,40 @@ export const GroupHub: React.FC<GroupHubProps> = ({
             return (
               <div
                 key={member.id}
-                className={`glass-panel border rounded-2xl p-4 transition shadow-lg space-y-3 ${
+                className={`mono-card rounded-2xl p-4 transition space-y-3 ${
                   isMe
-                    ? 'border-violet-500/30 bg-violet-950/10'
-                    : 'border-white/10 hover:border-white/20 bg-zinc-900/60'
+                    ? 'border-white/[0.18] bg-[#121217]'
+                    : 'border-white/[0.08] bg-[#0d0d11] hover:border-white/[0.14]'
                 }`}
               >
                 {/* Member Identity & Status */}
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="text-2xl p-1 bg-zinc-800/80 rounded-xl border border-white/10 shrink-0">
+                    <span className="text-xl p-1.5 bg-[#181820] rounded-xl border border-white/[0.08] shrink-0">
                       {member.avatar || '🚀'}
                     </span>
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-sm font-bold text-white truncate">
+                        <span className="text-xs sm:text-sm font-semibold text-white truncate">
                           {member.name}
                         </span>
                         {isMe && (
-                          <span className="text-[10px] bg-violet-500/20 text-violet-300 border border-violet-500/30 px-1.5 py-0.2 rounded font-semibold">
-                            You
+                          <span className="text-[9px] bg-white text-black px-1.5 py-0.2 rounded font-bold font-mono">
+                            YOU
                           </span>
                         )}
                       </div>
-                      <div className="flex items-center gap-2 text-[11px] text-zinc-400 mt-0.5">
-                        <span>Target: <strong className="text-zinc-200">{member.targetScore || '95%+'}</strong></span>
+                      <div className="flex items-center gap-2 text-[11px] text-zinc-400 mt-0.5 font-mono">
+                        <span>Target: {member.targetScore || '95%+'}</span>
                         <span>•</span>
-                        <span>Streak: <strong className="text-amber-400">{member.streak || 1}d</strong></span>
+                        <span>Streak: {member.streak || 1}d</span>
                       </div>
                     </div>
                   </div>
 
                   {/* Study Time Badge */}
                   <div className="text-right shrink-0">
-                    <div className="text-xs font-bold text-zinc-200 flex items-center gap-1 justify-end">
+                    <div className="text-xs font-semibold text-white flex items-center gap-1 justify-end font-mono">
                       <Clock className="w-3 h-3 text-zinc-400" />
                       <span>{member.todayStudyMinutes}m</span>
                     </div>
@@ -413,35 +407,35 @@ export const GroupHub: React.FC<GroupHubProps> = ({
                 </div>
 
                 {/* Live Activity Status Pill */}
-                <div className="p-2.5 rounded-xl bg-zinc-950/70 border border-white/5 flex items-center gap-2 text-xs">
+                <div className="p-2.5 rounded-xl bg-[#09090c] border border-white/[0.06] flex items-center gap-2 text-xs">
                   <span
                     className={`w-2 h-2 rounded-full shrink-0 ${
                       isStudying
-                        ? 'bg-emerald-400 animate-ping'
+                        ? 'bg-white animate-ping'
                         : member.targetsToday.completed > 0
-                        ? 'bg-amber-400'
+                        ? 'bg-zinc-300'
                         : 'bg-zinc-600'
                     }`}
                   />
                   <span className="text-zinc-400 truncate">
-                    Status: <strong className="text-zinc-100 font-semibold">{member.status || 'Ready to study'}</strong>
+                    Status: <strong className="text-white font-medium">{member.status || 'Ready to study'}</strong>
                   </span>
                 </div>
 
                 {/* Daily Progress */}
                 <div className="space-y-1.5 pt-1">
-                  <div className="flex items-center justify-between text-xs text-zinc-300">
+                  <div className="flex items-center justify-between text-xs text-zinc-300 font-mono">
                     <span className="flex items-center gap-1 text-[11px] text-zinc-400">
-                      <TargetIcon className="w-3 h-3 text-violet-400" />
-                      <span>Goals Today:</span>
+                      <TargetIcon className="w-3 h-3 text-zinc-400" />
+                      <span>Goals:</span>
                     </span>
-                    <span className="font-semibold text-white">
+                    <span className="text-white font-medium">
                       {member.targetsToday.completed} / {member.targetsToday.total} ({member.dailyCompletionRate}%)
                     </span>
                   </div>
-                  <div className="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                  <div className="w-full h-1.5 bg-[#181820] rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-violet-500 rounded-full transition-all duration-300"
+                      className="h-full bg-white rounded-full transition-all duration-300"
                       style={{ width: `${member.dailyCompletionRate}%` }}
                     />
                   </div>
