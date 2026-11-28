@@ -60,8 +60,8 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   ];
 
   return (
-    <div className="md:hidden fixed bottom-3 inset-x-3 z-40 max-w-md mx-auto">
-      <nav className="glass-nav rounded-2xl p-1.5 shadow-2xl flex items-center justify-around border border-white/[0.09]">
+    <div className="md:hidden fixed bottom-3 left-0 right-0 px-3 z-40 max-w-md mx-auto pointer-events-none">
+      <nav className="glass-nav rounded-2xl p-1.5 shadow-2xl flex items-center justify-around border border-white/[0.09] pointer-events-auto">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = currentTab === item.id;

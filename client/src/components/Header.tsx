@@ -124,9 +124,9 @@ export const Header: React.FC<HeaderProps> = ({
   const formattedDate = isToday
     ? 'Today'
     : new Date(selectedDate + 'T00:00:00').toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric'
-      });
+      month: 'short',
+      day: 'numeric'
+    });
 
   return (
     <>
@@ -230,9 +230,9 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
 
           {/* Right Section: Date, Notifications & Profile */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-1.5 shrink-0">
             {/* Minimal Date Pill */}
-            <label className="flex items-center gap-1.5 bg-[#0e0e12] hover:bg-[#16161c] border border-white/[0.08] px-2.5 py-1.5 rounded-xl text-xs text-zinc-300 cursor-pointer transition active:scale-95">
+            <label className="flex items-center gap-1 bg-[#0e0e12] hover:bg-[#16161c] border border-white/[0.08] px-2 sm:px-2.5 py-1.5 rounded-xl text-xs text-zinc-300 cursor-pointer transition active:scale-95 shrink-0">
               <CalendarIcon className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
               <span className="font-medium text-[11px] sm:text-xs">{formattedDate}</span>
               <input
@@ -243,11 +243,11 @@ export const Header: React.FC<HeaderProps> = ({
               />
             </label>
 
-            {/* Quick Share Report Icon */}
+            {/* Quick Share Report Icon (Desktop/Tablet) */}
             {onOpenShareModal && (
               <button
                 onClick={onOpenShareModal}
-                className="p-1.5 sm:p-2 rounded-xl bg-[#0e0e12] hover:bg-[#16161c] border border-white/[0.08] text-zinc-400 hover:text-zinc-100 transition active:scale-95"
+                className="hidden sm:flex p-1.5 sm:p-2 rounded-xl bg-[#0e0e12] hover:bg-[#16161c] border border-white/[0.08] text-zinc-400 hover:text-zinc-100 transition active:scale-95 shrink-0"
                 title="Share Study Report"
               >
                 <Share2 className="w-3.5 h-3.5" />
@@ -255,7 +255,7 @@ export const Header: React.FC<HeaderProps> = ({
             )}
 
             {/* Notification Bell with Hourly Alert Dropdown */}
-            <div className="relative">
+            <div className="relative shrink-0">
               <button
                 type="button"
                 onClick={() => setIsNotifOpen(!isNotifOpen)}
@@ -272,7 +272,7 @@ export const Header: React.FC<HeaderProps> = ({
 
               {/* Notification Dropdown */}
               {isNotifOpen && (
-                <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-[#0c0c10] border border-white/[0.1] rounded-2xl shadow-2xl z-50 p-3.5 space-y-3 animate-slide-up backdrop-blur-2xl">
+                <div className="absolute right-0 mt-2 w-72 sm:w-88 max-w-[90vw] bg-[#0c0c10] border border-white/[0.1] rounded-2xl shadow-2xl z-50 p-3.5 space-y-3 animate-slide-up backdrop-blur-2xl">
                   <div className="flex items-center justify-between pb-2 border-b border-white/[0.08]">
                     <div className="flex items-center gap-1.5">
                       <Bell className="w-3.5 h-3.5 text-zinc-300" />
@@ -343,11 +343,11 @@ export const Header: React.FC<HeaderProps> = ({
             {/* User Profile Pill / Button */}
             <button
               onClick={() => setUserDrawerOpen(true)}
-              className="flex items-center gap-1.5 bg-[#0e0e12] hover:bg-[#16161c] border border-white/[0.08] px-2.5 py-1.5 rounded-xl text-xs text-zinc-200 transition active:scale-95"
+              className="flex items-center gap-1 sm:gap-1.5 bg-[#0e0e12] hover:bg-[#16161c] border border-white/[0.08] px-2 sm:px-2.5 py-1.5 rounded-xl text-xs text-zinc-200 transition active:scale-95 shrink-0"
               title="Profile & Settings"
             >
               <span className="text-sm">{currentUser?.avatar || '👤'}</span>
-              <span className="font-medium max-w-[60px] sm:max-w-[90px] truncate text-white">
+              <span className="hidden sm:inline-block font-medium max-w-[70px] truncate text-white">
                 {currentUser?.name || 'User'}
               </span>
               {currentUser?.streak ? (
@@ -358,12 +358,12 @@ export const Header: React.FC<HeaderProps> = ({
               ) : null}
             </button>
 
-            {/* Log Out Button */}
+            {/* Log Out Button (Desktop only, mobile accesses from profile sheet) */}
             {onLogout && (
               <button
                 type="button"
                 onClick={onLogout}
-                className="p-1.5 sm:p-2 rounded-xl bg-[#0e0e12] hover:bg-[#16161c] border border-white/[0.08] text-zinc-400 hover:text-zinc-100 transition active:scale-95"
+                className="hidden sm:flex p-1.5 sm:p-2 rounded-xl bg-[#0e0e12] hover:bg-[#16161c] border border-white/[0.08] text-zinc-400 hover:text-zinc-100 transition active:scale-95 shrink-0"
                 title="Log Out"
               >
                 <LogOut className="w-3.5 h-3.5" />
