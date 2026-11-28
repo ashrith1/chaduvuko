@@ -231,6 +231,12 @@ export const Header: React.FC<HeaderProps> = ({
 
           {/* Right Section: Date, Notifications & Profile */}
           <div className="flex items-center gap-1.5 shrink-0">
+            {/* Exam Countdown Pill (Desktop) */}
+            <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#0e0e12] border border-white/[0.08] text-[11px] font-mono text-zinc-300 shrink-0">
+              <span>⏱</span>
+              <span><strong className="text-white">45d</strong> to Boards</span>
+            </div>
+
             {/* Minimal Date Pill */}
             <label className="flex items-center gap-1 bg-[#0e0e12] hover:bg-[#16161c] border border-white/[0.08] px-2 sm:px-2.5 py-1.5 rounded-xl text-xs text-zinc-300 cursor-pointer transition active:scale-95 shrink-0">
               <CalendarIcon className="w-3.5 h-3.5 text-zinc-400 shrink-0" />

@@ -4,6 +4,8 @@ export type ChapterStatus = 'not_started' | 'in_progress' | 'completed' | 'revis
 
 export type QuestionCategory = '1M' | '2M' | '4M' | '8M' | 'All';
 
+export type GunshotPriority = '8M_LAQ' | '4M_SAQ' | '2M_VSAQ' | 'GENERAL';
+
 export interface QuestionBreakdown {
   '1M': number;
   '2M': number;
@@ -19,6 +21,8 @@ export interface Chapter {
   breakdown?: QuestionBreakdown;
   questionTypes?: ('1M' | '2M' | '4M' | '8M')[];
   exercises?: string[]; // Specifically for Mathematics
+  gunshot8M?: string[]; // Must-do 8-mark questions
+  gunshot4M?: string[]; // Must-do 4-mark questions
 }
 
 export interface SyllabusData {
@@ -42,6 +46,12 @@ export interface User {
   pin?: string;
   groupId?: string | null;
   groupName?: string;
+  activeStudySession?: {
+    targetId?: string;
+    taskTitle: string;
+    subject: SubjectType;
+    startedAt: string;
+  } | null;
 }
 
 export interface Target {
@@ -54,7 +64,8 @@ export interface Target {
   chapterName?: string;
   weightage?: number;
   questionCategory?: QuestionCategory | null; // For Physics & Chemistry
-  exercise?: string | null; // For Mathematics (e.g. Exercise 7(a))
+  gunshotPriority?: GunshotPriority;
+  exercise?: string | null; // For Mathematics
   task: string;
   date: string; // YYYY-MM-DD
   status?: 'pending' | 'in_progress' | 'completed';
@@ -79,7 +90,7 @@ export interface NotificationItem {
   id: string;
   userId: string;
   groupId?: string;
-  type: 'group_task_created' | 'hourly_reminder' | 'status_update';
+  type: 'group_task_created' | 'hourly_reminder' | 'status_update' | 'nudge';
   title: string;
   message: string;
   taskId?: string;
@@ -115,6 +126,7 @@ export interface GroupOverview {
   groupDailyCompletionRate: number; // 0 - 100%
   groupAverageSyllabusRate: number; // 0 - 100%
   groupTodayStudyMinutes: number;
+  groupCircleStreak?: number;
   members: MemberProgress[];
 }
 
@@ -124,4 +136,37 @@ export interface CalendarDaySummary {
   completedTargets: number;
   studyMinutes: number;
   targets: Target[];
+}
+
+export interface PYQPaper {
+  id: string;
+  year: number;
+  session: 'March' | 'May / Supple';
+  subject: SubjectType;
+  title: string;
+  totalMarks: number;
+  solved: boolean;
+  score?: number;
+  solvedAt?: string;
+}
+
+export interface FlashcardItem {
+  id: string;
+  subject: SubjectType;
+  chapter: string;
+  category: 'Formula' | 'Named Reaction' | 'Derivation' | 'Key Law';
+  front: string;
+  back: string;
+  highYield: boolean;
+}
+
+export interface RevisionScheduleItem {
+  id: string;
+  targetId: string;
+  subject: SubjectType;
+  chapterName: string;
+  task: string;
+  intervalDay: 3 | 7 | 14;
+  dueDate: string; // YYYY-MM-DD
+  completed: boolean;
 }

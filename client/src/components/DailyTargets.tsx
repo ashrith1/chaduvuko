@@ -1,6 +1,22 @@
 import React, { useState } from 'react';
 import type { SubjectType, Target, User } from '../types';
-import { CheckCircle2, Circle, Plus, Trash2, BookOpen, Users, Play, Clock, Check } from 'lucide-react';
+import {
+  CheckCircle2,
+  Circle,
+  Plus,
+  Trash2,
+  BookOpen,
+  Users,
+  Play,
+  Clock,
+  Check,
+  Trophy,
+  Sparkles,
+  FileText,
+  RotateCw,
+  Flame,
+  Zap
+} from 'lucide-react';
 import { CompleteTaskModal } from './CompleteTaskModal';
 
 interface DailyTargetsProps {
@@ -14,6 +30,9 @@ interface DailyTargetsProps {
   onStartTimerForTarget: (targetId: string) => void;
   onRescheduleTarget?: (id: string, newDate: string) => void;
   onStartTask?: (id: string) => Promise<void>;
+  onOpenScoreSimulator?: () => void;
+  onOpenFlashcards?: () => void;
+  onOpenPYQTracker?: () => void;
 }
 
 const SUBJECT_CONFIG: Record<
@@ -47,7 +66,10 @@ export const DailyTargets: React.FC<DailyTargetsProps> = ({
   onNavigateToSyllabus,
   onStartTimerForTarget,
   onRescheduleTarget,
-  onStartTask
+  onStartTask,
+  onOpenScoreSimulator,
+  onOpenFlashcards,
+  onOpenPYQTracker
 }) => {
   const subjects: SubjectType[] = ['Maths', 'Physics', 'Chemistry'];
 
@@ -63,6 +85,20 @@ export const DailyTargets: React.FC<DailyTargetsProps> = ({
   const pendingPreviousTargets = targets.filter(
     (t) => t.userId === currentUser?.id && !t.completed && t.date < selectedDate
   );
+
+  // Spaced Repetition Due: Targets completed 3, 7, or 14 days ago by this user
+  const todayMs = new Date(selectedDate + 'T00:00:00').getTime();
+  const spacedRevisionTargets = targets.filter((t) => {
+    if (t.userId !== currentUser?.id || !t.completed || !t.completedAt) return false;
+    const completedDateMs = new Date(t.completedAt.split('T')[0] + 'T00:00:00').getTime();
+    const diffDays = Math.round((todayMs - completedDateMs) / (1000 * 60 * 60 * 24));
+    return diffDays === 3 || diffDays === 7 || diffDays === 14;
+  });
+
+  // Days left to Board Exams (Standard target: March 1st)
+  const examDate = new Date('2025-03-01T00:00:00');
+  const now = new Date();
+  const daysUntilExam = Math.max(1, Math.ceil((examDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)));
 
   const targetsBySubject = subjects.reduce((acc, sub) => {
     acc[sub] = userTargets.filter((t) => t.subject === sub);
@@ -125,7 +161,7 @@ export const DailyTargets: React.FC<DailyTargetsProps> = ({
                 ) : null}
               </div>
               <p className="text-xs text-zinc-400 mt-0.5">
-                Class 12 Board Prep • Track syllabus & marks
+                Class 12 Board Prep • <strong className="text-white font-mono">{daysUntilExam} Days</strong> until March Board Exams
               </p>
             </div>
           </div>
@@ -147,7 +183,7 @@ export const DailyTargets: React.FC<DailyTargetsProps> = ({
           <div className="flex items-center justify-between text-xs">
             <span className="text-zinc-300 font-medium flex items-center gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5 text-white" />
-              <span>Progress:</span>
+              <span>Today's Progress:</span>
               <strong className="text-white font-semibold">
                 {completedTargets} of {totalTargets} ({memberDailyCompletionPercent}%)
               </strong>
@@ -167,7 +203,7 @@ export const DailyTargets: React.FC<DailyTargetsProps> = ({
 
           <div className="flex items-center justify-between text-[11px] text-zinc-400 pt-0.5">
             <span className="text-zinc-400">
-              Active: <strong className="text-zinc-200">{subjectsCompletedCount}/3 completed</strong>
+              Active: <strong className="text-zinc-200">{subjectsCompletedCount}/3 subjects done</strong>
             </span>
             <span className="font-mono text-zinc-500">{selectedDate}</span>
           </div>
@@ -209,6 +245,95 @@ export const DailyTargets: React.FC<DailyTargetsProps> = ({
           })}
         </div>
       </div>
+
+      {/* QUICK STUDY ACCELERATOR TOOLS (Score Simulator, Flashcards, PYQ) */}
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        {onOpenScoreSimulator && (
+          <button
+            onClick={onOpenScoreSimulator}
+            className="mono-card rounded-2xl p-2.5 sm:p-3 text-left hover:border-white/20 transition active:scale-95 flex flex-col justify-between"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-base sm:text-lg">🎯</span>
+              <span className="text-[9px] font-mono uppercase bg-[#181820] text-zinc-400 px-1.5 py-0.2 rounded border border-white/[0.06]">
+                Blueprint
+              </span>
+            </div>
+            <div className="mt-2">
+              <div className="text-xs font-semibold text-white">Score Simulator</div>
+              <div className="text-[10px] text-zinc-400 font-mono">Lock in 95%+ marks</div>
+            </div>
+          </button>
+        )}
+
+        {onOpenFlashcards && (
+          <button
+            onClick={onOpenFlashcards}
+            className="mono-card rounded-2xl p-2.5 sm:p-3 text-left hover:border-white/20 transition active:scale-95 flex flex-col justify-between"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-base sm:text-lg">⚡</span>
+              <span className="text-[9px] font-mono uppercase bg-[#181820] text-zinc-400 px-1.5 py-0.2 rounded border border-white/[0.06]">
+                Rapid
+              </span>
+            </div>
+            <div className="mt-2">
+              <div className="text-xs font-semibold text-white">Flashcards</div>
+              <div className="text-[10px] text-zinc-400 font-mono">Formulas & Reactions</div>
+            </div>
+          </button>
+        )}
+
+        {onOpenPYQTracker && (
+          <button
+            onClick={onOpenPYQTracker}
+            className="mono-card rounded-2xl p-2.5 sm:p-3 text-left hover:border-white/20 transition active:scale-95 flex flex-col justify-between"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-base sm:text-lg">📄</span>
+              <span className="text-[9px] font-mono uppercase bg-[#181820] text-zinc-400 px-1.5 py-0.2 rounded border border-white/[0.06]">
+                2020-24
+              </span>
+            </div>
+            <div className="mt-2">
+              <div className="text-xs font-semibold text-white">PYQ Papers</div>
+              <div className="text-[10px] text-zinc-400 font-mono">Past 5-Year Tracker</div>
+            </div>
+          </button>
+        )}
+      </div>
+
+      {/* 3-7-14 Day Spaced Repetition Due Banner */}
+      {spacedRevisionTargets.length > 0 && (
+        <div className="mono-card border-white/[0.14] rounded-2xl p-3.5 bg-[#101015] space-y-2 animate-fade-in shadow-sm">
+          <div className="flex items-center justify-between text-xs">
+            <div className="flex items-center gap-2 text-white font-semibold">
+              <RotateCw className="w-4 h-4 text-white animate-spin-slow" />
+              <span>Spaced Revision Due ({spacedRevisionTargets.length} topics)</span>
+            </div>
+            <span className="text-[10px] font-mono text-zinc-400">3-7-14 Day Cycle</span>
+          </div>
+          <div className="space-y-1.5 pt-1">
+            {spacedRevisionTargets.slice(0, 3).map((st) => (
+              <div
+                key={st.id}
+                className="flex items-center justify-between p-2 rounded-xl bg-[#09090c] border border-white/[0.06] text-xs"
+              >
+                <div className="truncate mr-2">
+                  <span className="text-zinc-400 font-mono mr-1.5">[{st.subject}]</span>
+                  <span className="text-white font-medium">{st.chapterName || st.task}</span>
+                </div>
+                <button
+                  onClick={() => onStartTimerForTarget(st.id)}
+                  className="px-2.5 py-1 rounded-lg bg-white text-zinc-950 font-semibold text-[10px] shrink-0 active:scale-95 transition"
+                >
+                  Quick 15m Review
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Unfinished Previous Targets Banner */}
       {pendingPreviousTargets.length > 0 && (
@@ -285,148 +410,162 @@ export const DailyTargets: React.FC<DailyTargetsProps> = ({
                     </button>
                   </div>
                 ) : (
-                  subTargets.map((target) => (
-                    <div
-                      key={target.id}
-                      className={`group p-3.5 rounded-2xl border transition-all duration-200 active:scale-[0.99] ${
-                        target.completed
-                          ? 'bg-[#08080a] border-white/[0.04] opacity-65'
-                          : 'bg-[#101014] hover:bg-[#14141a] border-white/[0.08] shadow-sm'
-                      }`}
-                    >
-                      <div className="flex items-start gap-3">
-                        {/* Interactive Checkbox */}
-                        <button
-                          onClick={() => handleCheckboxClick(target)}
-                          className="mt-0.5 p-0.5 text-zinc-400 hover:text-white active:scale-90 transition shrink-0"
-                          title={target.completed ? "Mark incomplete" : "End & complete task"}
-                        >
-                          {target.completed ? (
-                            <CheckCircle2 className="w-5 h-5 text-white fill-white text-black" />
-                          ) : (
-                            <Circle className="w-5 h-5 text-zinc-600 hover:text-zinc-300" />
-                          )}
-                        </button>
+                  subTargets.map((target) => {
+                    const isGunshot8M = target.questionCategory === '8M';
+                    const isPriority4M = target.questionCategory === '4M';
 
-                        <div className="flex-1 min-w-0">
-                          {/* Badges */}
-                          <div className="flex items-center gap-1.5 flex-wrap mb-1.5">
-                            {target.chapterName && (
-                              <span className="text-[10px] font-medium text-zinc-200 bg-[#181820] px-2 py-0.5 rounded-md truncate max-w-[140px] border border-white/[0.06]">
-                                {target.chapterName}
-                              </span>
-                            )}
-
-                            {target.exercise && (
-                              <span className="text-[10px] font-mono text-zinc-300 px-2 py-0.5 rounded-md bg-[#181820] border border-white/[0.06]">
-                                {target.exercise}
-                              </span>
-                            )}
-
-                            {target.questionCategory && target.questionCategory !== 'All' && (
-                              <span className="text-[10px] font-mono text-zinc-300 px-2 py-0.5 rounded-md bg-[#181820] border border-white/[0.06]">
-                                {target.questionCategory}
-                              </span>
-                            )}
-
-                            {target.weightage ? (
-                              <span className="text-[10px] font-mono text-zinc-300 px-1.5 py-0.5 rounded-md bg-[#181820] border border-white/[0.06]">
-                                {target.weightage}M
-                              </span>
-                            ) : null}
-                          </div>
-
-                          {/* Task Description */}
-                          <p
-                            className={`text-xs leading-relaxed font-normal ${
-                              target.completed
-                                ? 'line-through text-zinc-500'
-                                : 'text-zinc-100'
-                            }`}
+                    return (
+                      <div
+                        key={target.id}
+                        className={`group p-3.5 rounded-2xl border transition-all duration-200 active:scale-[0.99] ${
+                          target.completed
+                            ? 'bg-[#08080a] border-white/[0.04] opacity-65'
+                            : 'bg-[#101014] hover:bg-[#14141a] border-white/[0.08] shadow-sm'
+                        }`}
+                      >
+                        <div className="flex items-start gap-3">
+                          {/* Interactive Checkbox */}
+                          <button
+                            onClick={() => handleCheckboxClick(target)}
+                            className="mt-0.5 p-0.5 text-zinc-400 hover:text-white active:scale-90 transition shrink-0"
+                            title={target.completed ? "Mark incomplete" : "End & complete task"}
                           >
-                            {target.task}
-                          </p>
+                            {target.completed ? (
+                              <CheckCircle2 className="w-5 h-5 text-white fill-white text-black" />
+                            ) : (
+                              <Circle className="w-5 h-5 text-zinc-600 hover:text-zinc-300" />
+                            )}
+                          </button>
 
-                          {/* Completed Questions Log Badge */}
-                          {target.completed && (
-                            <div className="mt-2 inline-flex items-center gap-1.5 text-[10px] font-medium text-white bg-white/[0.08] border border-white/[0.1] px-2 py-0.5 rounded-md">
-                              <Check className="w-3 h-3 stroke-[2.5]" />
-                              <span>
-                                {target.completedQuestionsType === 'all'
-                                  ? 'All Questions Completed'
-                                  : `${target.completedQuestionsCount || ''} Questions Logged`}
-                              </span>
-                            </div>
-                          )}
+                          <div className="flex-1 min-w-0">
+                            {/* Badges & High-Yield Tags */}
+                            <div className="flex items-center gap-1.5 flex-wrap mb-1.5">
+                              {/* 8M Gunshot Indicator */}
+                              {isGunshot8M && (
+                                <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-white text-zinc-950 flex items-center gap-0.5 shadow-sm">
+                                  <Zap className="w-2.5 h-2.5 fill-current" />
+                                  8M GUNSHOT
+                                </span>
+                              )}
 
-                          {/* Status Badge */}
-                          {!target.completed && target.status === 'in_progress' && (
-                            <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/[0.1] border border-white/[0.2] text-white text-[10px] font-semibold animate-pulse">
-                              <span className="w-1.5 h-1.5 rounded-full bg-white" />
-                              <span>In Progress</span>
-                            </div>
-                          )}
+                              {/* 4M Priority Indicator */}
+                              {isPriority4M && (
+                                <span className="text-[9px] font-mono font-semibold px-1.5 py-0.5 rounded bg-[#1c1c24] text-white border border-white/[0.1]">
+                                  4M PRIORITY
+                                </span>
+                              )}
 
-                          {/* Action footer */}
-                          <div className="mt-2.5 flex items-center justify-between text-[11px] pt-2 border-t border-white/[0.06]">
-                            <span className="text-zinc-500 flex items-center gap-1 font-mono">
-                              <Clock className="w-3 h-3 text-zinc-500" />
-                              {target.timeSpentSeconds
-                                ? `${Math.round(target.timeSpentSeconds / 60)}m`
-                                : '0m'}
-                            </span>
+                              {target.chapterName && (
+                                <span className="text-[10px] font-medium text-zinc-200 bg-[#181820] px-2 py-0.5 rounded-md truncate max-w-[140px] border border-white/[0.06]">
+                                  {target.chapterName}
+                                </span>
+                              )}
 
-                            <div className="flex items-center gap-1.5">
-                              {!target.completed ? (
-                                target.status === 'in_progress' ? (
-                                  <button
-                                    onClick={() => setCompletingTarget(target)}
-                                    className="px-2.5 py-1 rounded-lg bg-white hover:bg-zinc-200 text-black font-semibold text-[11px] active:scale-95 transition shadow-sm flex items-center gap-1"
-                                    title="Submit and finish this task"
-                                  >
-                                    <Check className="w-3 h-3 stroke-[3]" />
-                                    <span>End Task</span>
-                                  </button>
-                                ) : (
-                                  <button
-                                    onClick={async () => {
-                                      if (onStartTask) {
-                                        await onStartTask(target.id);
-                                      } else {
-                                        onStartTimerForTarget(target.id);
-                                      }
-                                    }}
-                                    className="px-2.5 py-1 rounded-lg bg-white hover:bg-zinc-200 text-black font-semibold text-[11px] active:scale-95 transition shadow-sm flex items-center gap-1"
-                                    title="Start working on this task"
-                                  >
-                                    <Play className="w-2.5 h-2.5 fill-current text-black" />
-                                    <span>Start Task</span>
-                                  </button>
-                                )
+                              {target.exercise && (
+                                <span className="text-[10px] font-mono text-zinc-300 px-2 py-0.5 rounded-md bg-[#181820] border border-white/[0.06]">
+                                  {target.exercise}
+                                </span>
+                              )}
+
+                              {target.weightage ? (
+                                <span className="text-[10px] font-mono text-zinc-300 px-1.5 py-0.5 rounded-md bg-[#181820] border border-white/[0.06]">
+                                  {target.weightage}M
+                                </span>
                               ) : null}
+                            </div>
 
-                              <button
-                                onClick={() => onStartTimerForTarget(target.id)}
-                                className="px-2 py-1 rounded-lg bg-[#16161c] hover:bg-[#202028] text-zinc-300 border border-white/[0.08] flex items-center gap-1 active:scale-95 transition text-[11px] font-medium"
-                                title="Open timer for this goal"
-                              >
-                                <Clock className="w-2.5 h-2.5 text-zinc-400" />
-                                <span>Timer</span>
-                              </button>
+                            {/* Task Description */}
+                            <p
+                              className={`text-xs leading-relaxed font-normal ${
+                                target.completed
+                                  ? 'line-through text-zinc-500'
+                                  : 'text-zinc-100'
+                              }`}
+                            >
+                              {target.task}
+                            </p>
 
-                              <button
-                                onClick={() => onDeleteTarget(target.id)}
-                                className="p-1 text-zinc-600 hover:text-white transition"
-                                title="Delete task"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
+                            {/* Completed Questions Log Badge */}
+                            {target.completed && (
+                              <div className="mt-2 inline-flex items-center gap-1.5 text-[10px] font-medium text-white bg-white/[0.08] border border-white/[0.1] px-2 py-0.5 rounded-md">
+                                <Check className="w-3 h-3 stroke-[2.5]" />
+                                <span>
+                                  {target.completedQuestionsType === 'all'
+                                    ? 'All Questions Completed'
+                                    : `${target.completedQuestionsCount || ''} Questions Logged`}
+                                </span>
+                              </div>
+                            )}
+
+                            {/* Status Badge */}
+                            {!target.completed && target.status === 'in_progress' && (
+                              <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/[0.1] border border-white/[0.2] text-white text-[10px] font-semibold animate-pulse">
+                                <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                                <span>In Progress</span>
+                              </div>
+                            )}
+
+                            {/* Action footer */}
+                            <div className="mt-2.5 flex items-center justify-between text-[11px] pt-2 border-t border-white/[0.06]">
+                              <span className="text-zinc-500 flex items-center gap-1 font-mono">
+                                <Clock className="w-3 h-3 text-zinc-500" />
+                                {target.timeSpentSeconds
+                                  ? `${Math.round(target.timeSpentSeconds / 60)}m`
+                                  : '0m'}
+                              </span>
+
+                              <div className="flex items-center gap-1.5">
+                                {!target.completed ? (
+                                  target.status === 'in_progress' ? (
+                                    <button
+                                      onClick={() => setCompletingTarget(target)}
+                                      className="px-2.5 py-1 rounded-lg bg-white hover:bg-zinc-200 text-black font-semibold text-[11px] active:scale-95 transition shadow-sm flex items-center gap-1"
+                                      title="Submit and finish this task"
+                                    >
+                                      <Check className="w-3 h-3 stroke-[3]" />
+                                      <span>End Task</span>
+                                    </button>
+                                  ) : (
+                                    <button
+                                      onClick={async () => {
+                                        if (onStartTask) {
+                                          await onStartTask(target.id);
+                                        } else {
+                                          onStartTimerForTarget(target.id);
+                                        }
+                                      }}
+                                      className="px-2.5 py-1 rounded-lg bg-white hover:bg-zinc-200 text-black font-semibold text-[11px] active:scale-95 transition shadow-sm flex items-center gap-1"
+                                      title="Start working on this task"
+                                    >
+                                      <Play className="w-2.5 h-2.5 fill-current text-black" />
+                                      <span>Start Task</span>
+                                    </button>
+                                  )
+                                ) : null}
+
+                                <button
+                                  onClick={() => onStartTimerForTarget(target.id)}
+                                  className="px-2 py-1 rounded-lg bg-[#16161c] hover:bg-[#202028] text-zinc-300 border border-white/[0.08] flex items-center gap-1 active:scale-95 transition text-[11px] font-medium"
+                                  title="Open timer for this goal"
+                                >
+                                  <Clock className="w-2.5 h-2.5 text-zinc-400" />
+                                  <span>Timer</span>
+                                </button>
+
+                                <button
+                                  onClick={() => onDeleteTarget(target.id)}
+                                  className="p-1 text-zinc-600 hover:text-white transition"
+                                  title="Delete task"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
                             </div>
                           </div>
                         </div>
                       </div>
-                    </div>
-                  ))
+                    );
+                  })
                 )}
               </div>
             </div>

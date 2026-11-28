@@ -17,6 +17,9 @@ import { LoginModal } from './components/LoginModal';
 import { ShareReportModal } from './components/ShareReportModal';
 import { LoginPage } from './components/LoginPage';
 import { BottomNav } from './components/BottomNav';
+import { ScoreSimulatorModal } from './components/ScoreSimulatorModal';
+import { FlashcardsModal } from './components/FlashcardsModal';
+import { PYQTrackerModal } from './components/PYQTrackerModal';
 
 export const App: React.FC = () => {
   const [loading, setLoading] = useState(true);
@@ -85,6 +88,15 @@ export const App: React.FC = () => {
   const [loginTargetUser, setLoginTargetUser] = useState<User | null>(null);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [adminOverview, setAdminOverview] = useState<any>(null);
+
+  // High-Yield Accelerators Modals
+  const [isScoreSimulatorOpen, setIsScoreSimulatorOpen] = useState(false);
+  const [isFlashcardsOpen, setIsFlashcardsOpen] = useState(false);
+  const [isPYQTrackerOpen, setIsPYQTrackerOpen] = useState(false);
+
+  const handleJoinLiveSession = (_subject: string, _taskTitle: string) => {
+    handleTabChange('timer');
+  };
 
   // Fetch all initial data
   const loadData = useCallback(async () => {
@@ -629,6 +641,9 @@ export const App: React.FC = () => {
             onNavigateToSyllabus={() => handleTabChange('syllabus')}
             onStartTimerForTarget={handleStartTimerForTarget}
             onRescheduleTarget={handleRescheduleTarget}
+            onOpenScoreSimulator={() => setIsScoreSimulatorOpen(true)}
+            onOpenFlashcards={() => setIsFlashcardsOpen(true)}
+            onOpenPYQTracker={() => setIsPYQTrackerOpen(true)}
           />
         )}
 
@@ -687,6 +702,7 @@ export const App: React.FC = () => {
             onCreateGroup={handleCreateGroup}
             onJoinGroup={handleJoinGroup}
             onLeaveGroup={handleLeaveGroup}
+            onJoinSession={handleJoinLiveSession}
           />
         )}
 
@@ -772,6 +788,26 @@ export const App: React.FC = () => {
         currentUser={currentUser}
         selectedDate={selectedDate}
         targets={targets}
+      />
+
+      {/* Board Exam Score Simulator Modal */}
+      <ScoreSimulatorModal
+        isOpen={isScoreSimulatorOpen}
+        onClose={() => setIsScoreSimulatorOpen(false)}
+        syllabus={syllabus}
+        userProgress={userProgress}
+      />
+
+      {/* Rapid Flashcards Revision Modal */}
+      <FlashcardsModal
+        isOpen={isFlashcardsOpen}
+        onClose={() => setIsFlashcardsOpen(false)}
+      />
+
+      {/* Past 5-Year Papers (PYQ) Tracker */}
+      <PYQTrackerModal
+        isOpen={isPYQTrackerOpen}
+        onClose={() => setIsPYQTrackerOpen(false)}
       />
     </div>
   );

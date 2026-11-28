@@ -24,6 +24,7 @@ interface GroupHubProps {
   onCreateGroup?: (name: string) => Promise<void>;
   onJoinGroup?: (code: string) => Promise<void>;
   onLeaveGroup?: () => Promise<void>;
+  onJoinSession?: (subject: string, taskTitle: string) => void;
 }
 
 export const GroupHub: React.FC<GroupHubProps> = ({
@@ -32,7 +33,8 @@ export const GroupHub: React.FC<GroupHubProps> = ({
   onUpdateStatus,
   onCreateGroup,
   onJoinGroup,
-  onLeaveGroup
+  onLeaveGroup,
+  onJoinSession
 }) => {
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -302,7 +304,7 @@ export const GroupHub: React.FC<GroupHubProps> = ({
           </div>
         </div>
 
-        {/* Live Study Status Updater */}
+        {/* Live Study Status Updater & Group Circle Streak */}
         <div className="pt-2 border-t border-white/[0.06] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2 text-zinc-300">
             <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
@@ -310,43 +312,84 @@ export const GroupHub: React.FC<GroupHubProps> = ({
             <strong className="text-white font-medium">{currentUser?.status || 'Ready to study'}</strong>
           </div>
 
-          {isEditingStatus ? (
-            <form onSubmit={handleStatusSubmit} className="flex items-center gap-1.5 w-full sm:w-auto">
-              <input
-                type="text"
-                value={statusInput}
-                onChange={(e) => setStatusInput(e.target.value)}
-                placeholder="What are you studying right now?"
-                className="flex-1 sm:w-64 bg-[#0a0a0d] border border-white/[0.1] rounded-xl px-3 py-1 text-xs text-white outline-none focus:border-white/30"
-                autoFocus
-              />
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#14141a] border border-white/[0.08] text-[11px] font-mono text-zinc-300">
+              <ShieldCheck className="w-3.5 h-3.5 text-white" />
+              <span>Circle Streak: <strong>{overview?.groupCircleStreak || 1}d</strong></span>
+            </div>
+
+            {isEditingStatus ? (
+              <form onSubmit={handleStatusSubmit} className="flex items-center gap-1.5 w-full sm:w-auto">
+                <input
+                  type="text"
+                  value={statusInput}
+                  onChange={(e) => setStatusInput(e.target.value)}
+                  placeholder="What are you studying right now?"
+                  className="flex-1 sm:w-64 bg-[#0a0a0d] border border-white/[0.1] rounded-xl px-3 py-1 text-xs text-white outline-none focus:border-white/30"
+                  autoFocus
+                />
+                <button
+                  type="submit"
+                  className="px-3 py-1 bg-white text-black rounded-xl text-xs font-semibold active:scale-95 transition"
+                >
+                  Save
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsEditingStatus(false)}
+                  className="px-2 py-1 text-zinc-400 hover:text-white text-xs"
+                >
+                  Cancel
+                </button>
+              </form>
+            ) : (
               <button
-                type="submit"
-                className="px-3 py-1 bg-white text-black rounded-xl text-xs font-semibold active:scale-95 transition"
+                onClick={() => {
+                  setStatusInput(currentUser?.status || '');
+                  setIsEditingStatus(true);
+                }}
+                className="text-zinc-300 hover:text-white text-xs font-medium underline underline-offset-4"
               >
-                Save
+                Update Status
               </button>
-              <button
-                type="button"
-                onClick={() => setIsEditingStatus(false)}
-                className="px-2 py-1 text-zinc-400 hover:text-white text-xs"
-              >
-                Cancel
-              </button>
-            </form>
-          ) : (
-            <button
-              onClick={() => {
-                setStatusInput(currentUser?.status || '');
-                setIsEditingStatus(true);
-              }}
-              className="text-zinc-300 hover:text-white text-xs font-medium underline underline-offset-4"
-            >
-              Update Status
-            </button>
-          )}
+            )}
+          </div>
         </div>
       </div>
+
+      {/* Live Study Room Presence Banner */}
+      {members.some((m) => m.id !== currentUser?.id && m.status && m.status.toLowerCase().includes('studying')) && (
+        <div className="mono-card rounded-2xl p-4 border-white/[0.16] bg-[#121217] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-fade-in shadow-md">
+          <div className="flex items-center gap-3">
+            <span className="relative flex h-3 w-3">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-3 w-3 bg-white"></span>
+            </span>
+            <div>
+              <div className="text-xs font-semibold text-white flex items-center gap-1.5">
+                <span>Group Study Session Active</span>
+              </div>
+              <p className="text-[11px] text-zinc-400 font-mono mt-0.5">
+                {members.find((m) => m.id !== currentUser?.id && m.status?.toLowerCase().includes('studying'))?.name}: {members.find((m) => m.id !== currentUser?.id && m.status?.toLowerCase().includes('studying'))?.status}
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={() => {
+              const active = members.find((m) => m.id !== currentUser?.id && m.status?.toLowerCase().includes('studying'));
+              if (active && onJoinSession) {
+                const raw = active.status;
+                const sub = raw.includes('Maths') ? 'Maths' : raw.includes('Physics') ? 'Physics' : 'Chemistry';
+                onJoinSession(sub, raw);
+              }
+            }}
+            className="w-full sm:w-auto px-4 py-2 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 text-xs font-semibold transition active-press shadow-sm flex items-center justify-center gap-1.5"
+          >
+            <Clock className="w-3.5 h-3.5" />
+            <span>Study Together Now</span>
+          </button>
+        </div>
+      )}
 
       {/* Group Members List with Live Activity */}
       <div className="space-y-3">
@@ -440,6 +483,22 @@ export const GroupHub: React.FC<GroupHubProps> = ({
                     />
                   </div>
                 </div>
+
+                {/* Accountability Nudge Button */}
+                {!isMe && (
+                  <div className="pt-1 flex items-center justify-end">
+                    <button
+                      onClick={() => {
+                        const text = encodeURIComponent(`Hey ${member.name}! I'm studying our Class 12 board targets on Chaduvuko. Let's finish today's goals together! 🎯`);
+                        window.open(`https://api.whatsapp.com/send?text=${text}`, '_blank');
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-[#14141a] hover:bg-[#1a1a22] border border-white/[0.08] text-[10px] text-zinc-300 hover:text-white transition flex items-center gap-1 font-mono active:scale-95"
+                      title="Send a friendly study nudge via WhatsApp"
+                    >
+                      <span>💬 Nudge to Study</span>
+                    </button>
+                  </div>
+                )}
               </div>
             );
           })}
