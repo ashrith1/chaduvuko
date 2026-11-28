@@ -1,4 +1,4 @@
-import type { SyllabusData, Target, User, GroupOverview, ChapterStatus } from '../types';
+import type { SyllabusData, Target, User, GroupOverview, ChapterStatus, StudyGroup, NotificationItem } from '../types';
 
 const API_BASE = '/api';
 
@@ -102,9 +102,10 @@ export const api = {
     return data.syllabus;
   },
 
-  async getUsers(): Promise<User[]> {
+  async getUsers(userId?: string): Promise<User[]> {
     try {
-      const res = await fetch(`${API_BASE}/users`);
+      const url = userId ? `${API_BASE}/users?userId=${encodeURIComponent(userId)}` : `${API_BASE}/users`;
+      const res = await fetch(url);
       if (res.ok) {
         const data = await res.json();
         localStorage.setItem(LOCAL_STORAGE_KEY_USERS, JSON.stringify(data.users));
@@ -298,21 +299,126 @@ export const api = {
     return newTarget;
   },
 
-  async broadcastTarget(target: Omit<Target, 'id' | 'userId' | 'completed' | 'completedAt'>): Promise<{ targets: Target[]; count: number }> {
+  // --- Study Groups ---
+  async createGroup(name: string, userId: string): Promise<StudyGroup> {
+    const res = await fetch(`${API_BASE}/groups`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, userId })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to create study group');
+    return data.group;
+  },
+
+  async joinGroup(inviteCode: string, userId: string): Promise<StudyGroup> {
+    const res = await fetch(`${API_BASE}/groups/join`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ inviteCode, userId })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to join study group');
+    return data.group;
+  },
+
+  async leaveGroup(userId: string): Promise<void> {
+    await fetch(`${API_BASE}/groups/leave`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId })
+    });
+  },
+
+  async getGroup(id: string): Promise<StudyGroup> {
+    const res = await fetch(`${API_BASE}/groups/${id}`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to load group details');
+    return data.group;
+  },
+
+  // --- Task Start & Submit Lifecycle ---
+  async startTarget(id: string): Promise<Target> {
+    const res = await fetch(`${API_BASE}/targets/${id}/start`, { method: 'POST' });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to start task');
+    return data.target;
+  },
+
+  async submitTarget(
+    id: string,
+    payload?: { completedQuestionsType?: 'all' | 'custom'; completedQuestionsCount?: number; timeSpentSeconds?: number }
+  ): Promise<Target> {
+    const res = await fetch(`${API_BASE}/targets/${id}/submit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload || {})
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to submit task');
+    return data.target;
+  },
+
+  // --- Notifications & Hourly Alerts ---
+  async getNotifications(userId: string): Promise<NotificationItem[]> {
+    try {
+      const res = await fetch(`${API_BASE}/notifications?userId=${encodeURIComponent(userId)}`);
+      if (res.ok) {
+        const data = await res.json();
+        return data.notifications || [];
+      }
+    } catch (e) {}
+    return [];
+  },
+
+  async checkHourlyAlerts(userId: string): Promise<{ alertsSent: number }> {
+    try {
+      const res = await fetch(`${API_BASE}/notifications/hourly-check`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId })
+      });
+      if (res.ok) return await res.json();
+    } catch (e) {}
+    return { alertsSent: 0 };
+  },
+
+  async markNotificationRead(id: string): Promise<void> {
+    try {
+      await fetch(`${API_BASE}/notifications/${id}/read`, { method: 'PATCH' });
+    } catch (e) {}
+  },
+
+  async clearNotifications(userId: string): Promise<void> {
+    try {
+      await fetch(`${API_BASE}/notifications/clear`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId })
+      });
+    } catch (e) {}
+  },
+
+  async broadcastTarget(target: Omit<Target, 'id' | 'completed' | 'completedAt'> & { userId: string }): Promise<{ targets: Target[]; count: number }> {
     try {
       const res = await fetch(`${API_BASE}/targets/broadcast`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(target)
       });
-      if (res.ok) return await res.json();
-    } catch (e) {}
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to broadcast group goal');
+      return data;
+    } catch (e: any) {
+      if (!e.message?.includes('fetch')) throw e;
+    }
 
     const users: User[] = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY_USERS) || '[]');
     const createdList: Target[] = users.map((u) => ({
       ...target,
       id: 't-' + Date.now() + '-' + u.id,
       userId: u.id,
+      status: 'pending',
       completed: false,
       completedAt: null,
       completedQuestionsType: null,
@@ -440,10 +546,11 @@ export const api = {
     return cached[userId];
   },
 
-  async getGroupOverview(date?: string): Promise<GroupOverview> {
+  async getGroupOverview(date?: string, userId?: string): Promise<GroupOverview> {
     try {
       const params = new URLSearchParams();
       if (date) params.append('date', date);
+      if (userId) params.append('userId', userId);
       const res = await fetch(`${API_BASE}/group-overview?${params.toString()}`);
       if (res.ok) return await res.json();
     } catch (e) {}
@@ -456,6 +563,8 @@ export const api = {
     const completedCount = todayTargets.filter((t) => t.completed).length;
 
     return {
+      inGroup: false,
+      group: null,
       today,
       totalSubjectMarks: { Maths: 126, Physics: 106, Chemistry: 110 },
       grandTotalMarks: 342,

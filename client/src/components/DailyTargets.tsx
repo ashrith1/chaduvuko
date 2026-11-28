@@ -13,6 +13,7 @@ interface DailyTargetsProps {
   onNavigateToSyllabus: () => void;
   onStartTimerForTarget: (targetId: string) => void;
   onRescheduleTarget?: (id: string, newDate: string) => void;
+  onStartTask?: (id: string) => Promise<void>;
 }
 
 const SUBJECT_CONFIG: Record<
@@ -61,7 +62,8 @@ export const DailyTargets: React.FC<DailyTargetsProps> = ({
   onOpenAddModal,
   onNavigateToSyllabus,
   onStartTimerForTarget,
-  onRescheduleTarget
+  onRescheduleTarget,
+  onStartTask
 }) => {
   const subjects: SubjectType[] = ['Maths', 'Physics', 'Chemistry'];
 
@@ -378,6 +380,14 @@ export const DailyTargets: React.FC<DailyTargetsProps> = ({
                             </div>
                           )}
 
+                          {/* Status Badge */}
+                          {!target.completed && target.status === 'in_progress' && (
+                            <div className="mt-2 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold animate-pulse">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                              <span>In Progress</span>
+                            </div>
+                          )}
+
                           {/* Action footer */}
                           <div className="mt-2.5 flex items-center justify-between text-[11px] pt-2 border-t border-white/5">
                             <span className="text-zinc-400 flex items-center gap-1 font-mono">
@@ -388,22 +398,41 @@ export const DailyTargets: React.FC<DailyTargetsProps> = ({
                             </span>
 
                             <div className="flex items-center gap-1.5">
-                              {!target.completed && (
-                                <button
-                                  onClick={() => setCompletingTarget(target)}
-                                  className="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 font-semibold text-[11px] active:scale-95 transition"
-                                >
-                                  End Task
-                                </button>
-                              )}
+                              {!target.completed ? (
+                                target.status === 'in_progress' ? (
+                                  <button
+                                    onClick={() => setCompletingTarget(target)}
+                                    className="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-[11px] active:scale-95 transition shadow-sm flex items-center gap-1"
+                                    title="Submit and finish this task"
+                                  >
+                                    <Check className="w-3 h-3 stroke-[3]" />
+                                    <span>End Task</span>
+                                  </button>
+                                ) : (
+                                  <button
+                                    onClick={async () => {
+                                      if (onStartTask) {
+                                        await onStartTask(target.id);
+                                      } else {
+                                        onStartTimerForTarget(target.id);
+                                      }
+                                    }}
+                                    className="px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-500 text-white font-bold text-[11px] active:scale-95 transition shadow-sm flex items-center gap-1"
+                                    title="Start working on this task"
+                                  >
+                                    <Play className="w-2.5 h-2.5 fill-current text-white" />
+                                    <span>Start Task</span>
+                                  </button>
+                                )
+                              ) : null}
 
                               <button
                                 onClick={() => onStartTimerForTarget(target.id)}
-                                className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-zinc-200 border border-white/10 flex items-center gap-1 active:scale-95 transition text-[11px] font-medium"
-                                title="Start focus timer for this goal"
+                                className="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-zinc-200 border border-white/10 flex items-center gap-1 active:scale-95 transition text-[11px] font-medium"
+                                title="Open timer for this goal"
                               >
-                                <Play className="w-2.5 h-2.5 fill-current text-emerald-400" />
-                                <span>Focus</span>
+                                <Clock className="w-2.5 h-2.5 text-zinc-400" />
+                                <span>Timer</span>
                               </button>
 
                               <button

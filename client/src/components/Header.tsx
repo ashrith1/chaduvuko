@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import type { User } from '../types';
+import type { User, NotificationItem } from '../types';
 import {
   Flame,
   Users,
@@ -16,7 +16,9 @@ import {
   Shield,
   Share2,
   Lock,
-  LogOut
+  LogOut,
+  Bell,
+  Play
 } from 'lucide-react';
 
 interface HeaderProps {
@@ -25,6 +27,9 @@ interface HeaderProps {
   currentTab: 'daily' | 'group' | 'syllabus' | 'timer' | 'calendar' | 'admin';
   appTitle?: string;
   appBadge?: string;
+  notifications?: NotificationItem[];
+  onStartTask?: (id: string) => void;
+  onClearNotifications?: () => void;
   onTabChange: (tab: 'daily' | 'group' | 'syllabus' | 'timer' | 'calendar' | 'admin') => void;
   onSelectUser: (user: User) => void;
   onOpenNewUserModal: () => void;
@@ -43,6 +48,9 @@ export const Header: React.FC<HeaderProps> = ({
   currentTab,
   appTitle = 'Chaduvuko',
   appBadge = 'BIEAP 12th',
+  notifications = [],
+  onStartTask,
+  onClearNotifications,
   onTabChange,
   onSelectUser,
   onOpenNewUserModal,
@@ -55,9 +63,12 @@ export const Header: React.FC<HeaderProps> = ({
   onDateChange
 }) => {
   const [userDrawerOpen, setUserDrawerOpen] = useState(false);
+  const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [showInstallGuide, setShowInstallGuide] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [isInstalled, setIsInstalled] = useState(false);
+
+  const unreadCount = notifications.filter(n => !n.read).length;
 
   useEffect(() => {
     if (window.matchMedia('(display-mode: standalone)').matches || (window.navigator as any).standalone) {
@@ -122,9 +133,9 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
           {/* Brand Title (Minimalist) */}
           <button
-            onClick={onOpenManageUsersModal}
+            onClick={() => onTabChange('daily')}
             className="flex items-center gap-2 text-left group transition active:opacity-75 focus:outline-none"
-            title="Manage website name & friends"
+            title="Chaduvuko Home"
           >
             <div className="w-7 h-7 rounded-lg bg-zinc-800 border border-zinc-700/60 flex items-center justify-center text-xs font-bold text-zinc-100 group-hover:border-zinc-500 transition">
               C
@@ -240,6 +251,92 @@ export const Header: React.FC<HeaderProps> = ({
                 <Share2 className="w-3.5 h-3.5 text-emerald-400" />
               </button>
             )}
+
+            {/* Notification Bell with Hourly Alert Tracker */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setIsNotifOpen(!isNotifOpen)}
+                className="relative p-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-850 border border-zinc-800 text-zinc-300 hover:text-white transition active:scale-95"
+                title="Notifications & Hourly Reminders"
+              >
+                <Bell className="w-3.5 h-3.5" />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-rose-500 text-white rounded-full text-[9px] font-bold flex items-center justify-center animate-pulse">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
+              </button>
+
+              {/* Notification Dropdown */}
+              {isNotifOpen && (
+                <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl z-50 p-3.5 space-y-3 animate-slide-up">
+                  <div className="flex items-center justify-between pb-2 border-b border-zinc-800">
+                    <div className="flex items-center gap-1.5">
+                      <Bell className="w-3.5 h-3.5 text-violet-400" />
+                      <span className="text-xs font-bold text-white">Notifications & Alerts</span>
+                      {unreadCount > 0 && (
+                        <span className="px-1.5 py-0.2 bg-rose-500/20 text-rose-300 border border-rose-500/30 rounded text-[10px] font-semibold">
+                          {unreadCount} new
+                        </span>
+                      )}
+                    </div>
+                    {onClearNotifications && notifications.length > 0 && (
+                      <button
+                        onClick={onClearNotifications}
+                        className="text-[10px] text-zinc-400 hover:text-zinc-200"
+                      >
+                        Clear All
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="max-h-80 overflow-y-auto space-y-2">
+                    {notifications.length === 0 ? (
+                      <div className="py-6 text-center text-xs text-zinc-500">
+                        No new notifications. You're all caught up!
+                      </div>
+                    ) : (
+                      notifications.map((n) => (
+                        <div
+                          key={n.id}
+                          className={`p-2.5 rounded-xl border text-xs space-y-1.5 transition ${
+                            !n.read
+                              ? 'bg-zinc-950/80 border-violet-500/30 text-zinc-200'
+                              : 'bg-zinc-950/40 border-zinc-800/60 text-zinc-400'
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="font-bold text-white text-[11px] flex items-center gap-1">
+                              {n.type === 'hourly_reminder' ? '⏰ ' : '👥 '}
+                              {n.title}
+                            </span>
+                            <span className="text-[9px] text-zinc-500 shrink-0">
+                              {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            </span>
+                          </div>
+                          <p className="text-[11px] leading-relaxed text-zinc-300">
+                            {n.message}
+                          </p>
+                          {n.taskId && onStartTask && (
+                            <button
+                              onClick={() => {
+                                onStartTask(n.taskId!);
+                                setIsNotifOpen(false);
+                              }}
+                              className="mt-1 px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-500 text-white font-semibold text-[10px] flex items-center gap-1 active:scale-95 transition"
+                            >
+                              <Play className="w-2.5 h-2.5 fill-current" />
+                              <span>Start Task Now</span>
+                            </button>
+                          )}
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
 
             {/* User Profile Pill / Button */}
             <button

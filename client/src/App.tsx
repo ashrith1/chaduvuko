@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { api } from './services/api';
-import type { SubjectType, SyllabusData, Target, User, GroupOverview, ChapterStatus, Chapter } from './types';
+import type { SubjectType, SyllabusData, Target, User, GroupOverview, ChapterStatus, Chapter, NotificationItem } from './types';
 import { Header } from './components/Header';
 import { DailyTargets } from './components/DailyTargets';
 import { GroupHub } from './components/GroupHub';
@@ -67,6 +67,7 @@ export const App: React.FC = () => {
   const [targets, setTargets] = useState<Target[]>([]);
   const [userProgress, setUserProgress] = useState<Record<string, { status: ChapterStatus; updatedAt: string }>>({});
   const [groupOverview, setGroupOverview] = useState<GroupOverview | null>(null);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
 
   // Active target for Study Timer
   const [activeTimerTargetId, setActiveTimerTargetId] = useState<string | null>(null);
@@ -88,19 +89,24 @@ export const App: React.FC = () => {
   // Fetch all initial data
   const loadData = useCallback(async () => {
     try {
-      const [fetchedSyllabus, fetchedUsers, fetchedTargets, fetchedOverview, fetchedSettings, fetchedAdminOverview] = await Promise.all([
+      const isAuth = localStorage.getItem('chaduvuko_session_authenticated') === 'true';
+      const authUserId = localStorage.getItem('chaduvuko_auth_user_id') || undefined;
+
+      const [fetchedSyllabus, fetchedUsers, fetchedTargets, fetchedOverview, fetchedSettings, fetchedAdminOverview, fetchedNotifs] = await Promise.all([
         api.getSyllabus(),
-        api.getUsers(),
+        api.getUsers(authUserId),
         api.getTargets(), // Load all targets so past pending targets are accessible
-        api.getGroupOverview(selectedDate),
+        api.getGroupOverview(selectedDate, authUserId),
         api.getSettings().catch(() => ({ appTitle: '12th Prep', appBadge: 'BIEAP State Board' })),
-        api.getAdminOverview().catch(() => null)
+        api.getAdminOverview().catch(() => null),
+        authUserId ? api.getNotifications(authUserId).catch(() => []) : Promise.resolve([])
       ]);
 
       setSyllabus(fetchedSyllabus);
       setUsers(fetchedUsers);
       setTargets(fetchedTargets);
       setGroupOverview(fetchedOverview);
+      setNotifications(fetchedNotifs);
       if (fetchedAdminOverview) {
         setAdminOverview(fetchedAdminOverview);
       }
@@ -110,8 +116,6 @@ export const App: React.FC = () => {
       }
 
       // Determine active user from verified session
-      const isAuth = localStorage.getItem('chaduvuko_session_authenticated') === 'true';
-      const authUserId = localStorage.getItem('chaduvuko_auth_user_id');
       if (isAuth && authUserId) {
         const matched = fetchedUsers.find((u) => u.id === authUserId);
         if (matched) {
@@ -168,7 +172,7 @@ export const App: React.FC = () => {
       try {
         const [fetchedTargets, fetchedOverview, fetchedAdminOverview] = await Promise.all([
           api.getTargets(),
-          api.getGroupOverview(selectedDate),
+          api.getGroupOverview(selectedDate, currentUser?.id),
           api.getAdminOverview().catch(() => null)
         ]);
         setTargets(fetchedTargets);
@@ -179,7 +183,37 @@ export const App: React.FC = () => {
       }
     }, 10000);
     return () => clearInterval(timer);
-  }, [selectedDate]);
+  }, [selectedDate, currentUser?.id]);
+
+  // Hourly alert check and notification polling every 60s
+  useEffect(() => {
+    if (!currentUser) return;
+    const checkAlerts = async () => {
+      try {
+        await api.checkHourlyAlerts(currentUser.id);
+        const notifs = await api.getNotifications(currentUser.id);
+        setNotifications(notifs);
+      } catch (e) {}
+    };
+    checkAlerts();
+    const interval = setInterval(checkAlerts, 60000);
+    return () => clearInterval(interval);
+  }, [currentUser?.id]);
+
+  // Auto-detect join code in URL hash (#join=GRP-XXXX)
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (hash && hash.startsWith('#join=') && currentUser) {
+      const code = hash.replace('#join=', '').trim();
+      if (code) {
+        if (!currentUser.groupId || window.confirm(`Join study group with code ${code}?`)) {
+          handleJoinGroup(code).then(() => {
+            window.location.hash = '#group';
+          });
+        }
+      }
+    }
+  }, [currentUser]);
 
   // Active user change & authentication
   const handleSelectUser = async (user: User) => {
@@ -296,19 +330,90 @@ export const App: React.FC = () => {
     }
   };
 
-  const handleBroadcastTarget = async (targetData: Omit<Target, 'id' | 'userId' | 'completed' | 'completedAt'>) => {
+  const handleBroadcastTarget = async (targetData: any) => {
     try {
-      const res = await api.broadcastTarget(targetData);
+      const payload = {
+        ...targetData,
+        userId: targetData.userId || currentUser?.id || ''
+      };
+      const res = await api.broadcastTarget(payload);
       const [updatedTargets, updatedOverview] = await Promise.all([
         api.getTargets(selectedDate),
-        api.getGroupOverview(selectedDate)
+        api.getGroupOverview(selectedDate, currentUser?.id)
       ]);
       setTargets(updatedTargets);
       setGroupOverview(updatedOverview);
-      alert(`🎉 Target created for all ${res.count} members!`);
-    } catch (e) {
+      alert(`🎉 Target broadcasted to study group (${res.count} members)!`);
+    } catch (e: any) {
       console.error('Error broadcasting target:', e);
+      alert(e.message || 'Failed to broadcast target');
       throw e;
+    }
+  };
+
+  const handleStartTask = async (targetId: string) => {
+    try {
+      const updated = await api.startTarget(targetId);
+      setTargets((prev) => prev.map((t) => (t.id === targetId ? updated : t)));
+      const targetObj = targets.find((t) => t.id === targetId);
+      if (targetObj) {
+        const newStatus = `Studying: ${targetObj.subject} - ${targetObj.chapterName || targetObj.task}`;
+        await handleUpdateStatus(newStatus);
+      }
+      const updatedOverview = await api.getGroupOverview(selectedDate, currentUser?.id);
+      setGroupOverview(updatedOverview);
+    } catch (e) {
+      console.error('Failed to start task:', e);
+    }
+  };
+
+  const handleClearNotifications = async () => {
+    if (!currentUser) return;
+    try {
+      await api.clearNotifications(currentUser.id);
+      setNotifications([]);
+    } catch (e) {
+      console.error('Failed to clear notifications:', e);
+    }
+  };
+
+  const handleCreateGroup = async (name: string) => {
+    if (!currentUser) return;
+    try {
+      const group = await api.createGroup(name, currentUser.id);
+      const updatedUser: User = { ...currentUser, groupId: group.id, groupName: group.name };
+      setCurrentUser(updatedUser);
+      await loadData();
+      alert(`🎉 Group "${group.name}" created! Invite code: ${group.inviteCode}`);
+    } catch (e: any) {
+      alert(e.message || 'Failed to create group');
+    }
+  };
+
+  const handleJoinGroup = async (code: string) => {
+    if (!currentUser) return;
+    try {
+      const group = await api.joinGroup(code, currentUser.id);
+      const updatedUser: User = { ...currentUser, groupId: group.id, groupName: group.name };
+      setCurrentUser(updatedUser);
+      await loadData();
+      alert(`🎉 Successfully joined "${group.name}"!`);
+    } catch (e: any) {
+      alert(e.message || 'Failed to join group');
+    }
+  };
+
+  const handleLeaveGroup = async () => {
+    if (!currentUser) return;
+    if (!window.confirm('Are you sure you want to leave this study group and return to Solo Study?')) return;
+    try {
+      await api.leaveGroup(currentUser.id);
+      const updatedUser: User = { ...currentUser, groupId: null, groupName: undefined };
+      setCurrentUser(updatedUser);
+      await loadData();
+      alert('Returned to Solo Study mode.');
+    } catch (e: any) {
+      alert(e.message || 'Failed to leave group');
     }
   };
 
@@ -491,6 +596,9 @@ export const App: React.FC = () => {
         currentTab={currentTab}
         appTitle={appSettings.appTitle}
         appBadge={appSettings.appBadge}
+        notifications={notifications}
+        onStartTask={handleStartTask}
+        onClearNotifications={handleClearNotifications}
         onTabChange={handleTabChange}
         onSelectUser={handleSelectUser}
         onOpenNewUserModal={() => setIsUserModalOpen(true)}
@@ -511,6 +619,7 @@ export const App: React.FC = () => {
             selectedDate={selectedDate}
             targets={targets}
             onToggleTarget={handleToggleTarget}
+            onStartTask={handleStartTask}
             onDeleteTarget={handleDeleteTarget}
             onOpenAddModal={(sub) => {
               setTargetModalSubject(sub);
@@ -575,6 +684,9 @@ export const App: React.FC = () => {
             onOpenNewUserModal={() => setIsUserModalOpen(true)}
             onUpdateStatus={handleUpdateStatus}
             onSelectUser={handleSelectUser}
+            onCreateGroup={handleCreateGroup}
+            onJoinGroup={handleJoinGroup}
+            onLeaveGroup={handleLeaveGroup}
           />
         )}
 
@@ -616,18 +728,15 @@ export const App: React.FC = () => {
         onAddUser={handleAddUser}
       />
 
-      {/* Manage Users & Website Name Modal */}
+      {/* Manage Users Modal */}
       <ManageUsersModal
         isOpen={isManageUsersModalOpen}
         onClose={() => setIsManageUsersModalOpen(false)}
         users={users}
         currentUser={currentUser}
-        appTitle={appSettings.appTitle}
-        appBadge={appSettings.appBadge}
         onUpdateUser={handleUpdateUser}
         onDeleteUser={handleDeleteUser}
         onOpenAddUserModal={() => setIsUserModalOpen(true)}
-        onSaveSettings={handleSaveSettings}
       />
 
       {/* Syllabus & Weightage Editor / Upload Modal */}

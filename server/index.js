@@ -33,15 +33,19 @@ function mapUserRow(row) {
     joinedAt: row.joined_at,
     role: row.role || 'student',
     pin: row.pin || '1234',
-    password: row.password || row.pin || '1234'
+    password: row.password || row.pin || '1234',
+    groupId: row.group_id || null
   };
 }
 
 // Helper: map DB target row to API target object
 function mapTargetRow(row) {
+  const isCompleted = Boolean(row.completed);
   return {
     id: String(row.id),
     userId: String(row.user_id),
+    groupId: row.group_id || null,
+    isGroupTask: Boolean(row.is_group_task),
     subject: String(row.subject),
     chapterId: row.chapter_id || null,
     chapterName: row.chapter_name || '',
@@ -51,7 +55,9 @@ function mapTargetRow(row) {
     exercise: row.exercise || null,
     task: String(row.task),
     date: String(row.date),
-    completed: Boolean(row.completed),
+    status: row.status || (isCompleted ? 'completed' : 'pending'),
+    startedAt: row.started_at || null,
+    completed: isCompleted,
     completedAt: row.completed_at || null,
     completedQuestionsType: row.completed_questions_type || null,
     completedQuestionsCount: row.completed_questions_count !== null && row.completed_questions_count !== undefined
@@ -119,6 +125,25 @@ app.post('/api/syllabus/reset', async (req, res) => {
 // ==========================================
 app.get('/api/users', async (req, res) => {
   try {
+    const { userId } = req.query;
+    if (userId) {
+      const uRes = await db.execute({ sql: 'SELECT group_id FROM users WHERE id = ?', args: [userId] });
+      if (uRes.rows.length > 0) {
+        const gid = uRes.rows[0].group_id;
+        if (gid) {
+          // Return only members of this study group
+          const result = await db.execute({
+            sql: 'SELECT * FROM users WHERE group_id = ? ORDER BY rowid ASC',
+            args: [gid]
+          });
+          return res.json({ success: true, users: result.rows.map(mapUserRow) });
+        } else {
+          // Solo mode: only return the requesting user
+          const result = await db.execute({ sql: 'SELECT * FROM users WHERE id = ?', args: [userId] });
+          return res.json({ success: true, users: result.rows.map(mapUserRow) });
+        }
+      }
+    }
     const result = await db.execute('SELECT * FROM users ORDER BY rowid ASC');
     const users = result.rows.map(mapUserRow);
     res.json({ success: true, users });
@@ -507,45 +532,272 @@ app.get('/api/admin/overview', async (req, res) => {
 });
 
 // ==========================================
-// 3. Settings Endpoints
+// 3. Settings (Static Branding - Website Renaming Removed)
 // ==========================================
-app.get('/api/settings', async (req, res) => {
+app.get('/api/settings', async (_req, res) => {
+  res.json({ success: true, settings: { appTitle: 'Chaduvuko', appBadge: 'BIEAP 12th' } });
+});
+
+app.post('/api/settings', async (_req, res) => {
+  res.json({ success: true, settings: { appTitle: 'Chaduvuko', appBadge: 'BIEAP 12th' } });
+});
+
+// ==========================================
+// 3.1 Study Groups (Private Circles & Invite Codes)
+// ==========================================
+app.post('/api/groups', async (req, res) => {
   try {
-    const result = await db.execute("SELECT value FROM app_settings WHERE key = 'branding'");
-    let settings = { appTitle: 'Chaduvuko', appBadge: 'BIEAP 12th' };
-    if (result.rows.length > 0) {
-      try {
-        settings = JSON.parse(result.rows[0].value);
-      } catch (e) {}
-    }
-    res.json({ success: true, settings });
+    const { name, userId } = req.body;
+    if (!name || !name.trim()) return res.status(400).json({ error: 'Group name is required' });
+    if (!userId) return res.status(400).json({ error: 'User ID is required' });
+
+    const groupId = 'grp-' + Date.now();
+    const inviteCode = 'GRP-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+    const now = new Date().toISOString();
+
+    await db.execute({
+      sql: 'INSERT INTO study_groups (id, name, invite_code, created_by, created_at) VALUES (?, ?, ?, ?, ?)',
+      args: [groupId, name.trim(), inviteCode, userId, now]
+    });
+
+    await db.execute({
+      sql: 'INSERT OR REPLACE INTO group_members (group_id, user_id, role, joined_at) VALUES (?, ?, ?, ?)',
+      args: [groupId, userId, 'admin', now]
+    });
+
+    await db.execute({
+      sql: 'UPDATE users SET group_id = ? WHERE id = ?',
+      args: [groupId, userId]
+    });
+
+    res.status(201).json({
+      success: true,
+      group: {
+        id: groupId,
+        name: name.trim(),
+        inviteCode,
+        createdBy: userId,
+        createdAt: now,
+        memberCount: 1
+      }
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
-app.post('/api/settings', async (req, res) => {
+app.post('/api/groups/join', async (req, res) => {
   try {
-    const { appTitle, appBadge } = req.body;
-    const currentRes = await db.execute("SELECT value FROM app_settings WHERE key = 'branding'");
-    let current = { appTitle: 'Chaduvuko', appBadge: 'BIEAP 12th' };
-    if (currentRes.rows.length > 0) {
-      try {
-        current = JSON.parse(currentRes.rows[0].value);
-      } catch (e) {}
-    }
+    const { inviteCode, userId } = req.body;
+    if (!inviteCode || !inviteCode.trim()) return res.status(400).json({ error: 'Invite code is required' });
+    if (!userId) return res.status(400).json({ error: 'User ID is required' });
 
-    const updated = {
-      appTitle: appTitle ? appTitle.trim() : current.appTitle,
-      appBadge: appBadge ? appBadge.trim() : current.appBadge
-    };
-
-    await db.execute({
-      sql: "INSERT OR REPLACE INTO app_settings (key, value) VALUES ('branding', ?)",
-      args: [JSON.stringify(updated)]
+    const cleanCode = inviteCode.trim().toUpperCase();
+    const groupRes = await db.execute({
+      sql: 'SELECT * FROM study_groups WHERE UPPER(invite_code) = ? LIMIT 1',
+      args: [cleanCode]
     });
 
-    res.json({ success: true, settings: updated });
+    if (groupRes.rows.length === 0) {
+      return res.status(404).json({ error: 'Invalid invite code. Please check and try again.' });
+    }
+
+    const group = groupRes.rows[0];
+    const now = new Date().toISOString();
+
+    await db.execute({
+      sql: 'INSERT OR REPLACE INTO group_members (group_id, user_id, role, joined_at) VALUES (?, ?, ?, ?)',
+      args: [group.id, userId, 'member', now]
+    });
+
+    await db.execute({
+      sql: 'UPDATE users SET group_id = ? WHERE id = ?',
+      args: [group.id, userId]
+    });
+
+    // Notify other members
+    const userRes = await db.execute({ sql: 'SELECT name FROM users WHERE id = ?', args: [userId] });
+    const userName = userRes.rows.length > 0 ? userRes.rows[0].name : 'A new student';
+    
+    const membersRes = await db.execute({ sql: 'SELECT user_id FROM group_members WHERE group_id = ? AND user_id != ?', args: [group.id, userId] });
+    for (const m of membersRes.rows) {
+      await db.execute({
+        sql: 'INSERT INTO notifications (id, user_id, group_id, type, title, message, created_at, read) VALUES (?, ?, ?, ?, ?, ?, ?, 0)',
+        args: [
+          'notif-' + Date.now() + '-' + m.user_id,
+          m.user_id,
+          group.id,
+          'status_update',
+          'New Member Joined!',
+          `${userName} joined "${group.name}". Say hello and study together!`,
+          now
+        ]
+      });
+    }
+
+    const countRes = await db.execute({ sql: 'SELECT COUNT(*) as count FROM group_members WHERE group_id = ?', args: [group.id] });
+
+    res.json({
+      success: true,
+      group: {
+        id: group.id,
+        name: group.name,
+        inviteCode: group.invite_code,
+        createdBy: group.created_by,
+        createdAt: group.created_at,
+        memberCount: Number(countRes.rows[0].count) || 1
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/groups/leave', async (req, res) => {
+  try {
+    const { userId } = req.body;
+    if (!userId) return res.status(400).json({ error: 'User ID is required' });
+
+    const userRes = await db.execute({ sql: 'SELECT group_id FROM users WHERE id = ?', args: [userId] });
+    if (userRes.rows.length > 0 && userRes.rows[0].group_id) {
+      const gid = userRes.rows[0].group_id;
+      await db.execute({ sql: 'DELETE FROM group_members WHERE group_id = ? AND user_id = ?', args: [gid, userId] });
+    }
+
+    await db.execute({ sql: 'UPDATE users SET group_id = NULL WHERE id = ?', args: [userId] });
+
+    res.json({ success: true, message: 'Returned to Solo Study mode successfully' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/groups/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const groupRes = await db.execute({ sql: 'SELECT * FROM study_groups WHERE id = ?', args: [id] });
+    if (groupRes.rows.length === 0) return res.status(404).json({ error: 'Group not found' });
+
+    const group = groupRes.rows[0];
+    const countRes = await db.execute({ sql: 'SELECT COUNT(*) as count FROM group_members WHERE group_id = ?', args: [id] });
+
+    res.json({
+      success: true,
+      group: {
+        id: group.id,
+        name: group.name,
+        inviteCode: group.invite_code,
+        createdBy: group.created_by,
+        createdAt: group.created_at,
+        memberCount: Number(countRes.rows[0].count) || 1
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ==========================================
+// 3.2 Notifications & Hourly Alert Engine
+// ==========================================
+app.get('/api/notifications', async (req, res) => {
+  try {
+    const { userId } = req.query;
+    if (!userId) return res.status(400).json({ error: 'userId is required' });
+
+    const result = await db.execute({
+      sql: 'SELECT * FROM notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT 30',
+      args: [userId]
+    });
+
+    const notifications = result.rows.map(r => ({
+      id: String(r.id),
+      userId: String(r.user_id),
+      groupId: r.group_id || null,
+      type: r.type,
+      title: r.title,
+      message: r.message,
+      taskId: r.task_id || null,
+      createdAt: r.created_at,
+      read: Boolean(r.read)
+    }));
+
+    res.json({ success: true, notifications });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/notifications/hourly-check', async (req, res) => {
+  try {
+    const { userId } = req.body;
+    if (!userId) return res.status(400).json({ error: 'userId is required' });
+
+    const today = new Date().toISOString().split('T')[0];
+    // Find unstarted group tasks today
+    const unstartedRes = await db.execute({
+      sql: "SELECT * FROM targets WHERE user_id = ? AND date = ? AND is_group_task = 1 AND (status = 'pending' OR status IS NULL) AND completed = 0",
+      args: [userId, today]
+    });
+
+    const now = new Date();
+    let alertsSent = 0;
+
+    for (const t of unstartedRes.rows) {
+      // Check if an alert was already sent within the last 60 minutes
+      const lastAlertRes = await db.execute({
+        sql: "SELECT created_at FROM notifications WHERE user_id = ? AND task_id = ? AND type = 'hourly_reminder' ORDER BY created_at DESC LIMIT 1",
+        args: [userId, t.id]
+      });
+
+      let shouldAlert = true;
+      if (lastAlertRes.rows.length > 0) {
+        const lastTime = new Date(lastAlertRes.rows[0].created_at).getTime();
+        if (now.getTime() - lastTime < 3600000) { // 1 hour = 3,600,000 ms
+          shouldAlert = false;
+        }
+      }
+
+      if (shouldAlert) {
+        await db.execute({
+          sql: 'INSERT INTO notifications (id, user_id, group_id, type, title, message, task_id, created_at, read) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)',
+          args: [
+            'notif-hourly-' + Date.now() + '-' + Math.random().toString(36).substring(2, 5),
+            userId,
+            t.group_id,
+            'hourly_reminder',
+            '⏰ Hourly Reminder: Unstarted Group Goal',
+            `You haven't started your group task: "${t.task}". Tap 'Start Task' to begin studying!`,
+            t.id,
+            now.toISOString()
+          ]
+        });
+        alertsSent++;
+      }
+    }
+
+    res.json({ success: true, alertsSent });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.patch('/api/notifications/:id/read', async (req, res) => {
+  try {
+    const { id } = req.params;
+    await db.execute({ sql: 'UPDATE notifications SET read = 1 WHERE id = ?', args: [id] });
+    res.json({ success: true, id });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/notifications/clear', async (req, res) => {
+  try {
+    const { userId } = req.body;
+    if (!userId) return res.status(400).json({ error: 'userId is required' });
+    await db.execute({ sql: 'UPDATE notifications SET read = 1 WHERE user_id = ?', args: [userId] });
+    res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -632,22 +884,45 @@ app.post('/api/targets', async (req, res) => {
   }
 });
 
-// BROADCAST TARGET TO ALL MEMBERS AT ONCE
+// BROADCAST TARGET TO STUDY GROUP MEMBERS ONLY
 app.post('/api/targets/broadcast', async (req, res) => {
   try {
-    const { subject, chapterId, chapterName, weightage, questionCategory, exercise, task, date } = req.body;
+    const { userId, subject, chapterId, chapterName, weightage, questionCategory, exercise, task, date } = req.body;
     if (!subject || !task) {
       return res.status(400).json({ error: 'Missing subject or task description' });
     }
+    if (!userId) {
+      return res.status(400).json({ error: 'User ID is required' });
+    }
+
+    // Check user's group
+    const userRes = await db.execute({ sql: 'SELECT * FROM users WHERE id = ?', args: [userId] });
+    if (userRes.rows.length === 0) return res.status(404).json({ error: 'User not found' });
+    const creator = mapUserRow(userRes.rows[0]);
+
+    if (!creator.groupId) {
+      return res.status(400).json({
+        error: 'You are currently in Solo Study mode. Create or join a study group first to assign group goals!'
+      });
+    }
+
+    // Get group members
+    const membersRes = await db.execute({
+      sql: 'SELECT user_id FROM group_members WHERE group_id = ?',
+      args: [creator.groupId]
+    });
 
     const targetDate = date || new Date().toISOString().split('T')[0];
-    const usersRes = await db.execute('SELECT id FROM users');
     const createdList = [];
+    const now = new Date().toISOString();
 
-    for (const u of usersRes.rows) {
+    for (const m of membersRes.rows) {
+      const memberId = String(m.user_id);
       const newTarget = {
-        id: 't-' + Date.now() + '-' + u.id + '-' + Math.random().toString(36).substring(2, 5),
-        userId: String(u.id),
+        id: 't-' + Date.now() + '-' + memberId + '-' + Math.random().toString(36).substring(2, 5),
+        userId: memberId,
+        groupId: creator.groupId,
+        isGroupTask: true,
         subject,
         chapterId: chapterId || null,
         chapterName: chapterName || '',
@@ -656,6 +931,8 @@ app.post('/api/targets/broadcast', async (req, res) => {
         exercise: exercise || null,
         task: task.trim(),
         date: targetDate,
+        status: 'pending',
+        startedAt: null,
         completed: false,
         completedAt: null,
         completedQuestionsType: null,
@@ -664,11 +941,12 @@ app.post('/api/targets/broadcast', async (req, res) => {
       };
 
       await db.execute({
-        sql: `INSERT INTO targets (id, user_id, subject, chapter_id, chapter_name, weightage, question_category, exercise, task, date, completed, completed_at, completed_questions_type, completed_questions_count, time_spent_seconds)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, NULL, NULL, NULL, 0)`,
+        sql: `INSERT INTO targets (id, user_id, group_id, is_group_task, subject, chapter_id, chapter_name, weightage, question_category, exercise, task, date, status, completed, completed_at, completed_questions_type, completed_questions_count, time_spent_seconds)
+              VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, NULL, NULL, NULL, 0)`,
         args: [
           newTarget.id,
           newTarget.userId,
+          newTarget.groupId,
           newTarget.subject,
           newTarget.chapterId,
           newTarget.chapterName,
@@ -681,9 +959,126 @@ app.post('/api/targets/broadcast', async (req, res) => {
       });
 
       createdList.push(newTarget);
+
+      // Create notification for other group members
+      if (memberId !== userId) {
+        await db.execute({
+          sql: 'INSERT INTO notifications (id, user_id, group_id, type, title, message, task_id, created_at, read) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)',
+          args: [
+            'notif-task-' + Date.now() + '-' + memberId,
+            memberId,
+            creator.groupId,
+            'group_task_created',
+            `New Group Goal: ${chapterName || subject}`,
+            `${creator.name} set a group goal: "${task.trim()}". Start now so your team stays on track!`,
+            newTarget.id,
+            now
+          ]
+        });
+      }
     }
 
     res.status(201).json({ success: true, targets: createdList, count: createdList.length });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// START TASK: Explicitly marks task as In-Progress and broadcasts user status
+app.post('/api/targets/:id/start', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const targetRes = await db.execute({ sql: 'SELECT * FROM targets WHERE id = ?', args: [id] });
+    if (targetRes.rows.length === 0) return res.status(404).json({ error: 'Target not found' });
+
+    const target = mapTargetRow(targetRes.rows[0]);
+    const startedAt = new Date().toISOString();
+
+    await db.execute({
+      sql: "UPDATE targets SET status = 'in_progress', started_at = ? WHERE id = ?",
+      args: [startedAt, id]
+    });
+
+    // Update user live status so study group members see it live
+    const statusText = `Studying: ${target.chapterName || target.subject} (${target.task.substring(0, 30)}...)`;
+    await db.execute({
+      sql: 'UPDATE users SET status = ? WHERE id = ?',
+      args: [statusText, target.userId]
+    });
+
+    res.json({
+      success: true,
+      target: {
+        ...target,
+        status: 'in_progress',
+        startedAt
+      },
+      userStatus: statusText
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// SUBMIT / END TASK: Explicitly finishes task and updates team status
+app.post('/api/targets/:id/submit', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { completedQuestionsType, completedQuestionsCount, timeSpentSeconds } = req.body || {};
+
+    const targetRes = await db.execute({ sql: 'SELECT * FROM targets WHERE id = ?', args: [id] });
+    if (targetRes.rows.length === 0) return res.status(404).json({ error: 'Target not found' });
+
+    const current = mapTargetRow(targetRes.rows[0]);
+    const completedAt = new Date().toISOString();
+    const type = completedQuestionsType || 'all';
+    const count = completedQuestionsCount !== undefined ? Number(completedQuestionsCount) : null;
+    const extraTime = Number(timeSpentSeconds) || 0;
+    const totalTimeSpent = current.timeSpentSeconds + extraTime;
+
+    await db.execute({
+      sql: `UPDATE targets SET status = 'completed', completed = 1, completed_at = ?, completed_questions_type = ?, completed_questions_count = ?, time_spent_seconds = ? WHERE id = ?`,
+      args: [completedAt, type, count, totalTimeSpent, id]
+    });
+
+    // Add study time and update user status to completed
+    const userRes = await db.execute({ sql: 'SELECT today_study_seconds FROM users WHERE id = ?', args: [current.userId] });
+    const currentStudySeconds = userRes.rows.length > 0 ? (Number(userRes.rows[0].today_study_seconds) || 0) : 0;
+    const newStudySeconds = currentStudySeconds + extraTime;
+    const statusText = `Completed: ${current.chapterName || current.subject}`;
+
+    await db.execute({
+      sql: 'UPDATE users SET today_study_seconds = ?, status = ? WHERE id = ?',
+      args: [newStudySeconds, statusText, current.userId]
+    });
+
+    // Auto-update chapter progress
+    if (current.chapterId) {
+      const progRes = await db.execute({
+        sql: 'SELECT status FROM chapter_progress WHERE user_id = ? AND chapter_id = ?',
+        args: [current.userId, current.chapterId]
+      });
+      if (progRes.rows.length === 0 || progRes.rows[0].status !== 'completed') {
+        await db.execute({
+          sql: `INSERT OR REPLACE INTO chapter_progress (user_id, chapter_id, status, updated_at) VALUES (?, ?, 'in_progress', ?)`,
+          args: [current.userId, current.chapterId, completedAt]
+        });
+      }
+    }
+
+    res.json({
+      success: true,
+      target: {
+        ...current,
+        status: 'completed',
+        completed: true,
+        completedAt,
+        completedQuestionsType: type,
+        completedQuestionsCount: count,
+        timeSpentSeconds: totalTimeSpent
+      },
+      userStatus: statusText
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -857,11 +1252,12 @@ app.post('/api/progress/:userId', async (req, res) => {
 });
 
 // ==========================================
-// 6. Group Overview & Analytics
+// 6. Group Overview & Analytics (Private to Study Group)
 // ==========================================
 app.get('/api/group-overview', async (req, res) => {
   try {
     const today = req.query.date || new Date().toISOString().split('T')[0];
+    const userId = req.query.userId;
     const syllabus = await getActiveSyllabus();
 
     const totalSubjectMarks = {
@@ -871,8 +1267,58 @@ app.get('/api/group-overview', async (req, res) => {
     };
     const grandTotalMarks = totalSubjectMarks.Maths + totalSubjectMarks.Physics + totalSubjectMarks.Chemistry;
 
-    const usersRes = await db.execute('SELECT * FROM users ORDER BY rowid ASC');
-    const users = usersRes.rows.map(mapUserRow);
+    let targetUsers = [];
+    let groupData = null;
+    let inGroup = false;
+
+    if (userId) {
+      const uRes = await db.execute({ sql: 'SELECT * FROM users WHERE id = ?', args: [userId] });
+      if (uRes.rows.length > 0) {
+        const u = mapUserRow(uRes.rows[0]);
+        if (u.groupId) {
+          inGroup = true;
+          // Get group details
+          const grpRes = await db.execute({ sql: 'SELECT * FROM study_groups WHERE id = ?', args: [u.groupId] });
+          if (grpRes.rows.length > 0) {
+            const g = grpRes.rows[0];
+            const countRes = await db.execute({ sql: 'SELECT COUNT(*) as count FROM group_members WHERE group_id = ?', args: [g.id] });
+            groupData = {
+              id: g.id,
+              name: g.name,
+              inviteCode: g.invite_code,
+              createdBy: g.created_by,
+              createdAt: g.created_at,
+              memberCount: Number(countRes.rows[0].count) || 1
+            };
+          }
+
+          // Fetch ONLY members of this group
+          const membersRes = await db.execute({
+            sql: 'SELECT * FROM users WHERE group_id = ? ORDER BY rowid ASC',
+            args: [u.groupId]
+          });
+          targetUsers = membersRes.rows.map(mapUserRow);
+        }
+      }
+    }
+
+    if (!inGroup || targetUsers.length === 0) {
+      // User is in Solo Study mode or not in any group
+      return res.json({
+        success: true,
+        inGroup: false,
+        group: null,
+        today,
+        totalSubjectMarks,
+        grandTotalMarks,
+        todayGroupTargetsCount: 0,
+        todayGroupCompletedCount: 0,
+        groupDailyCompletionRate: 0,
+        groupAverageSyllabusRate: 0,
+        groupTodayStudyMinutes: 0,
+        members: []
+      });
+    }
 
     const targetsRes = await db.execute({
       sql: 'SELECT * FROM targets WHERE date = ?',
@@ -892,7 +1338,7 @@ app.get('/api/group-overview', async (req, res) => {
     let totalGroupStudySeconds = 0;
     let totalSyllabusSum = 0;
 
-    const members = users.map((u) => {
+    const members = targetUsers.map((u) => {
       const userTargetsToday = allTodayTargets.filter((t) => t.userId === u.id);
       const completedToday = userTargetsToday.filter((t) => t.completed).length;
       const totalToday = userTargetsToday.length;
@@ -942,6 +1388,8 @@ app.get('/api/group-overview', async (req, res) => {
 
     res.json({
       success: true,
+      inGroup: true,
+      group: groupData,
       today,
       totalSubjectMarks,
       grandTotalMarks,

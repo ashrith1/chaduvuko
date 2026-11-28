@@ -40,11 +40,15 @@ export interface User {
   joinedAt: string;
   role?: 'admin' | 'student';
   pin?: string;
+  groupId?: string | null;
+  groupName?: string;
 }
 
 export interface Target {
   id: string;
   userId: string;
+  groupId?: string | null;
+  isGroupTask?: boolean;
   subject: SubjectType;
   chapterId?: string | null;
   chapterName?: string;
@@ -53,11 +57,34 @@ export interface Target {
   exercise?: string | null; // For Mathematics (e.g. Exercise 7(a))
   task: string;
   date: string; // YYYY-MM-DD
+  status?: 'pending' | 'in_progress' | 'completed';
+  startedAt?: string | null;
   completed: boolean;
   completedAt?: string | null;
   completedQuestionsType?: 'all' | 'custom' | null;
   completedQuestionsCount?: number | null;
   timeSpentSeconds?: number;
+}
+
+export interface StudyGroup {
+  id: string;
+  name: string;
+  inviteCode: string;
+  createdBy: string;
+  createdAt: string;
+  memberCount: number;
+}
+
+export interface NotificationItem {
+  id: string;
+  userId: string;
+  groupId?: string;
+  type: 'group_task_created' | 'hourly_reminder' | 'status_update';
+  title: string;
+  message: string;
+  taskId?: string;
+  createdAt: string;
+  read: boolean;
 }
 
 export interface MemberProgress extends User {
@@ -74,6 +101,8 @@ export interface MemberProgress extends User {
 }
 
 export interface GroupOverview {
+  inGroup?: boolean;
+  group?: StudyGroup | null;
   today: string;
   totalSubjectMarks: {
     Maths: number;

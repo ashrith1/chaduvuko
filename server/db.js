@@ -52,12 +52,31 @@ export async function initDatabase() {
       today_study_seconds INTEGER DEFAULT 0,
       joined_at TEXT NOT NULL,
       role TEXT DEFAULT 'student',
-      pin TEXT DEFAULT '1234'
+      pin TEXT DEFAULT '1234',
+      group_id TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS study_groups (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      invite_code TEXT UNIQUE NOT NULL,
+      created_by TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS group_members (
+      group_id TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      role TEXT DEFAULT 'member',
+      joined_at TEXT NOT NULL,
+      PRIMARY KEY (group_id, user_id)
     );
 
     CREATE TABLE IF NOT EXISTS targets (
       id TEXT PRIMARY KEY,
       user_id TEXT NOT NULL,
+      group_id TEXT,
+      is_group_task INTEGER DEFAULT 0,
       subject TEXT NOT NULL,
       chapter_id TEXT,
       chapter_name TEXT,
@@ -67,12 +86,26 @@ export async function initDatabase() {
       exercise TEXT,
       task TEXT NOT NULL,
       date TEXT NOT NULL,
+      status TEXT DEFAULT 'pending',
+      started_at TEXT,
       completed INTEGER DEFAULT 0,
       completed_at TEXT,
       completed_questions_type TEXT,
       completed_questions_count INTEGER,
       time_spent_seconds INTEGER DEFAULT 0,
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS notifications (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      group_id TEXT,
+      type TEXT NOT NULL,
+      title TEXT NOT NULL,
+      message TEXT NOT NULL,
+      task_id TEXT,
+      created_at TEXT NOT NULL,
+      read INTEGER DEFAULT 0
     );
 
     CREATE TABLE IF NOT EXISTS chapter_progress (
@@ -94,6 +127,21 @@ export async function initDatabase() {
       json_data TEXT NOT NULL
     );
   `);
+
+  // Migration helper to add missing columns to existing tables
+  const safeAddColumn = async (table, columnDef) => {
+    try {
+      await db.execute(`ALTER TABLE ${table} ADD COLUMN ${columnDef}`);
+    } catch (e) {
+      // Column likely already exists
+    }
+  };
+
+  await safeAddColumn('users', 'group_id TEXT');
+  await safeAddColumn('targets', 'group_id TEXT');
+  await safeAddColumn('targets', 'is_group_task INTEGER DEFAULT 0');
+  await safeAddColumn('targets', "status TEXT DEFAULT 'pending'");
+  await safeAddColumn('targets', 'started_at TEXT');
 
   // 2. Seed Default Settings if not set
   const settingsRes = await db.execute("SELECT * FROM app_settings WHERE key = 'branding'");
